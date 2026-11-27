@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "dev": "npm run dev --workspaces",
-    "build": "npm run build --workspaces",
+    "build": "npm run build -w @essenziat/workforce-shared && npm run build -w @essenziat/workforce-server && npm run build -w @essenziat/client",
     "test": "npm run test --workspace=@essenziat/workforce-server",
     "lint": "npm run lint --workspaces"
   },

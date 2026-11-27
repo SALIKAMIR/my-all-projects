@@ -87,12 +87,12 @@ Full evidence in `APPLICATION-READINESS-MATRIX.md`.
 | inventory-management | ✅ | ✅ | ✅ 9 suites | not started | Build + tests verified |
 | luxury-hotel | ✅ | ✅ | not run | not started | Build verified; 755 kB chunk warning |
 | revenue-crm | ✅ | not declared | not run | not started | Build verified; 531 kB chunk warning |
-| infrastructure-os | not run | not run | not run | not started | Not verified |
-| workforce-hrm-pm | not run | not run | not run | not started | Not verified |
-| event-venue-management | not run | not run | not run | not started | Not verified |
-| restaurant-management | not run | not run | not run | not started | Not verified |
-| school-management | not run | not run | not run | not started | Not verified; source unbacked |
-| gym-management | not run | not run | not run | not started | Not verified; source unbacked |
+| infrastructure-os | ✅ | ✅ | ✅ 131 tests | not started | Build + tests verified; 3.59 MB chunk |
+| workforce-hrm-pm | ✅ | ✅ | ✅ 12 tests | not started | Build + tests verified |
+| event-venue-management | ✅ | ✅ | ✅ 20 tests | not started | Verified against isolated PostgreSQL 18 |
+| restaurant-management | ✅ | ✅ | partial (13 API pass; empty frontend suite) | not started | Build verified |
+| school-management | ✅ | ✅ | ✅ 28 tests | not started | Build + tests verified; source still unbacked |
+| gym-management | ✅ | ✅ | failed — no test files | not started | Build verified; no tests exist; source still unbacked |
 
 No product is Staging or Production Ready. No `available` lifecycle state was assigned.
 
@@ -113,8 +113,9 @@ Not executed, with reasons:
 
 - Runtime startup and health checks for any product (would start long-lived servers and, for
   PostgreSQL products, a database; out of scope for a verification-only pass).
-- Six products' installs/builds (resource budget; several bundle a PostgreSQL server or Prisma
-  generation step).
+- Six products' installs/builds were **subsequently executed** on request; results are in
+  `APPLICATION-READINESS-MATRIX.md`. Nine products install, typecheck and build; seven have
+  executed tests. Runtime startup and health checks remain unexecuted for every product.
 - `luxury-hotel` integration test (Miniflare/D1 semantics) — not run.
 - Any authentication flow end to end — therefore no security claim is made beyond static review.
 - The GitHub Actions workflow — committed, never executed on GitHub.
@@ -130,6 +131,10 @@ Not executed, with reasons:
 7. Bundle sizes above the 500 kB warning for two products.
 8. No dependency vulnerability scanning in CI.
 9. No LICENSE file in a public repository.
+10. Two products have no tests at all: gym-management declares vitest with zero test files, and
+    restaurant-management's frontend declares vitest with zero test files.
+11. Bundle-size work is required for infrastructure-os (3.59 MB), luxury-hotel (756 kB),
+    revenue-crm (531 kB) and school-management (527 kB) before a public launch.
 
 ## 8. Shared platform assessment
 
