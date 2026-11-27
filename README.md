@@ -193,6 +193,35 @@ Tooling commands (all work in PowerShell and bash):
 | `node validation/validate-env.mjs` | Secret files and undocumented environment variables |
 | `node project-export/export.mjs --list` | Which shared packages each application would export |
 | `node project-export/export.mjs --app <id>` | Assemble a standalone source bundle (no archive) |
+| `npm run sync:status` | Connection status: transport, last sync, pending changes, conflicts |
+| `npm run sync` / `npm run sync:apply` | Observe / publish changes continuously |
+| `npm run sync:once` | One publish cycle (script- and pre-shutdown-friendly) |
+| `npm run sync:test` | End-to-end connection test on throwaway repositories |
+
+## Connected local environment
+
+This folder is the authoritative source. Freebuff Desktop works directly on these files — no
+archive upload, no project replacement, no second development root. The page / Cloud project
+entry is reached through the project's git remote, which is the only continuous channel the
+platform supports; a Cloud copy never writes back on its own.
+
+`tooling/sync/agent.mjs` is the local half: it watches the tree, keeps a restart-safe journal in
+`.sync/`, commits change batches, pulls with rebase, and refuses to overwrite either side when
+the same file changed twice. `sync/projects.json` is the permanent identity map for the eleven
+applications and the shared layers, and a `shared/` edit is reported against every application
+that declares the affected package.
+
+```bash
+node tooling/sync/agent.mjs status          # connection, pending changes, conflicts
+node tooling/sync/agent.mjs start --apply   # continuous local → remote publishing
+node tooling/sync/agent.mjs once --apply    # a single cycle
+node tooling/sync/agent.mjs resolve         # conflict resolution steps
+```
+
+Secrets, dependencies, build output and live databases are never synchronised; the full policy,
+the verified platform limits and the test results are in
+`docs/sync/CONNECTED_ENVIRONMENT.md`. `gym-management` and `school-management` keep their own
+pre-existing repositories and are deliberately excluded from the workspace history.
 
 ## Project export
 

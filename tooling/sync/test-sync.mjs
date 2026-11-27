@@ -7,7 +7,7 @@
  * Every step drives the actual agent CLI; nothing is stubbed.
  */
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -78,7 +78,18 @@ function expectSync(result, label) {
   return result.json;
 }
 
-function main() {
+const sleep = (ms) => new Promise((resolveSleep) => setTimeout(resolveSleep, ms));
+
+async function waitFor(predicate, timeoutMs, label) {
+  const started = Date.now();
+  while (Date.now() - started < timeoutMs) {
+    if (predicate()) return;
+    await sleep(250);
+  }
+  throw new Error(`timed out waiting for ${label}`);
+}
+
+async function main() {
   process.stdout.write('ESSENZIAT DIGITAL — end-to-end connection test\n');
   process.stdout.write(`fixture: ${base}\n\n`);
 
@@ -237,6 +248,38 @@ function main() {
   assert.equal(trackedNow.includes('applications/independent-app/package.json'), false, 'a separate repository must not become a gitlink');
   ok('application with its own repository recognised and left untouched');
 
+  // 14 — the persistent loop itself: starts, detects, is stoppable, restarts
+  const loopDir = join(base, 'loop');
+  mkdirSync(loopDir, { recursive: true });
+  writeFileSync(join(loopDir, 'README.md'), 'loop fixture\n', 'utf8');
+  const child = spawn(process.execPath, [AGENT, 'start', '--root', loopDir, '--apply', '--init', '--interval', '2'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  globalThis.__syncChildren = [child];
+  let output = '';
+  child.stdout.on('data', (chunk) => {
+    output += chunk;
+  });
+  await waitFor(() => git(loopDir, ['log', '--oneline']).stdout.length > 0, 20000, 'the agent to create its first commit');
+  writeFileSync(join(loopDir, 'LOOP.md'), 'detected by the running agent\n', 'utf8');
+  await waitFor(() => git(loopDir, ['log', '--oneline']).stdout.includes('1 added'), 20000, 'the running agent to commit LOOP.md');
+  run(['stop', '--root', loopDir]);
+  await waitFor(() => child.exitCode !== null, 20000, 'the agent to exit after stop');
+  assert.equal(child.exitCode, 0);
+  assert.equal(existsSync(join(loopDir, '.sync', 'stop')), true, 'the stop sentinel explains the clean exit');
+
+  // restarting the same folder must clear the old stop signal and resume
+  const restarted = spawn(process.execPath, [AGENT, 'start', '--root', loopDir, '--apply', '--init', '--interval', '2'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  globalThis.__syncChildren.push(restarted);
+  await waitFor(() => !existsSync(join(loopDir, '.sync', 'stop')), 15000, 'the restarted agent to clear the stop signal');
+  writeFileSync(join(loopDir, 'LOOP-2.md'), 'second run\n', 'utf8');
+  await waitFor(() => git(loopDir, ['log', '--oneline']).stdout.includes('1 added') && git(loopDir, ['ls-files']).stdout.includes('LOOP-2.md'), 20000, 'the restarted agent to pick up a new file');
+  run(['stop', '--root', loopDir]);
+  await waitFor(() => restarted.exitCode !== null, 20000, 'the restarted agent to exit');
+  ok('persistent agent runs, detects changes, stops and restarts on the same folder');
+
   // --- summary ------------------------------------------------------------
   process.stdout.write(`\n${passed.length} checks passed against real repositories.\n`);
   process.stdout.write('The page side in this test is a git checkout of the same remote — the transport\nCloud actually uses. No Cloud API is claimed to have been called.\n');
@@ -244,8 +287,18 @@ function main() {
 }
 
 try {
-  main();
+  await main();
 } catch (error) {
+  // Never leave a spawned agent behind, even when an assertion fails.
+  if (typeof globalThis.__syncChildren === 'object') {
+    for (const child of globalThis.__syncChildren) {
+      try {
+        child.kill();
+      } catch {
+        /* ignore */
+      }
+    }
+  }
   process.stdout.write(`\nFAILED after ${passed.length} passing checks.\n`);
   process.stdout.write(`fixture kept for inspection: ${base}\n`);
   process.stderr.write(`${error?.stack ?? error}\n`);

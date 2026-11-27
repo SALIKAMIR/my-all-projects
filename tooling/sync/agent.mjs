@@ -27,6 +27,7 @@ import {
 import {
   appendLog,
   clearFailures,
+  clearStop,
   loadState,
   pushHistory,
   recordFailure,
@@ -156,7 +157,10 @@ function cycle({ apply, init }) {
     appendLog(ROOT, `initialised a repository at ${ROOT}`);
   }
 
-  const paths = filterNested([...events.added, ...events.modified, ...events.removed], nested);
+  const candidates = filterNested([...events.added, ...events.modified, ...events.removed], nested);
+  // The repository's own .gitignore is authoritative: never hand git a path it refuses.
+  const ignored = git.ignoredPaths(ROOT, candidates);
+  const paths = candidates.filter((rel) => !ignored.has(rel));
   if (paths.length > 0) {
     const staged = git.stage(ROOT, paths);
     if (!staged.ok) {
@@ -254,6 +258,29 @@ function cycle({ apply, init }) {
   return result;
 }
 
+/**
+ * Pending work as the repository sees it. Git is authoritative whenever it is
+ * available: it also covers commits and edits made outside this agent (an IDE,
+ * a manual `git commit`, a pull), which a snapshot alone cannot know about.
+ */
+function pendingView(nested) {
+  if (git.isRepo(ROOT)) {
+    const entries = git
+      .statusEntries(ROOT)
+      .filter((entry) => !insideAny(entry.path, nested) && !isIgnored(entry.path));
+    const view = { added: [], modified: [], removed: [], source: 'git' };
+    for (const entry of entries) {
+      if (entry.code === '??') view.added.push(entry.path);
+      else if (entry.code.includes('D')) view.removed.push(entry.path);
+      else view.modified.push(entry.path);
+    }
+    return view;
+  }
+  const state = loadState(ROOT);
+  const events = diffSnapshots(new Map(Object.entries(state.snapshot ?? {})), scan(ROOT));
+  return { ...events, source: 'snapshot' };
+}
+
 function projectStatus(state, events, nested) {
   const map = loadProjects(ROOT);
   if (!map) return null;
@@ -276,10 +303,8 @@ function projectStatus(state, events, nested) {
 
 function status() {
   const state = loadState(ROOT);
-  const previous = new Map(Object.entries(state.snapshot ?? {}));
-  const next = scan(ROOT);
-  const events = diffSnapshots(previous, next);
   const nested = findNestedRepos(ROOT);
+  const events = pendingView(nested);
   const isRepo = git.isRepo(ROOT);
   const remote = isRepo ? git.remoteUrl(ROOT) : null;
   const divergence = isRepo && git.upstreamExists(ROOT) ? git.divergence(ROOT) : null;
@@ -298,6 +323,7 @@ function status() {
       added: events.added.length,
       modified: events.modified.length,
       removed: events.removed.length,
+      source: events.source,
       sample: describePaths(events, 8),
     },
     failures: state.failures ?? [],
@@ -365,6 +391,8 @@ function sleep(ms) {
 }
 
 async function loop() {
+  // A previous `stop` left a sentinel behind; this run is an explicit start.
+  clearStop(ROOT);
   const state = loadState(ROOT);
   state.agent = { pid: process.pid, startedAt: new Date().toISOString(), mode: APPLY ? 'apply' : 'observe', intervalSeconds: INTERVAL };
   saveState(ROOT, state);

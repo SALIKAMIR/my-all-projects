@@ -9,11 +9,14 @@ export function git(cwd, args, options = {}) {
     windowsHide: true,
     maxBuffer: 32 * 1024 * 1024,
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_OPTIONAL_LOCKS: '1', ...(options.env ?? {}) },
+    input: options.input,
   });
   return {
     ok: result.status === 0,
     code: result.status,
-    stdout: (result.stdout ?? '').trim(),
+    // `git status --porcelain` encodes the index state in the first two columns and
+    // often starts with a space; trimming would shift every path by one character.
+    stdout: options.raw ? (result.stdout ?? '') : (result.stdout ?? '').trim(),
     stderr: (result.stderr ?? '').trim(),
     error: result.error ? String(result.error.message) : null,
   };
@@ -64,14 +67,28 @@ export function divergence(cwd) {
   return { ahead, behind };
 }
 
-export function dirtyPaths(cwd) {
-  const result = git(cwd, ['status', '--porcelain', '--untracked-files=all']);
+export function statusEntries(cwd) {
+  const result = git(cwd, ['status', '--porcelain', '--untracked-files=all'], { raw: true });
   if (!result.ok) return [];
   return result.stdout
     .split('\n')
-    .filter(Boolean)
-    .map((line) => line.slice(3).trim())
-    .filter(Boolean);
+    .filter((line) => line.length > 3)
+    .map((line) => ({ code: line.slice(0, 2), path: line.slice(3).replace(/\r$/, '') }))
+    .filter((entry) => entry.path);
+}
+
+export function dirtyPaths(cwd) {
+  return statusEntries(cwd).map((entry) => entry.path);
+}
+
+export function ignoredPaths(cwd, paths) {
+  if (paths.length === 0) return new Set();
+  const result = git(cwd, ['check-ignore', '--no-index', '--stdin'], {
+    raw: true,
+    input: `${paths.join('\n')}\n`,
+  });
+  // Exit code 1 simply means "nothing ignored"; the output is authoritative either way.
+  return new Set(result.stdout.split('\n').map((line) => line.trim()).filter(Boolean));
 }
 
 export function stage(cwd, paths, chunkSize = 100) {
@@ -85,6 +102,18 @@ export function stage(cwd, paths, chunkSize = 100) {
 
 export function staged(cwd) {
   return !git(cwd, ['diff', '--cached', '--quiet']).ok;
+}
+
+/** What is actually staged, so a commit message describes the real change. */
+export function stagedStats(cwd) {
+  const result = git(cwd, ['diff', '--cached', '--name-status', '--no-renames'], { raw: true });
+  const stats = { added: 0, modified: 0, removed: 0 };
+  for (const line of result.stdout.split('\n').filter(Boolean)) {
+    if (line[0] === 'A') stats.added += 1;
+    else if (line[0] === 'D') stats.removed += 1;
+    else stats.modified += 1;
+  }
+  return stats;
 }
 
 export function commit(cwd, message) {

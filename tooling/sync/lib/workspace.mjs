@@ -20,6 +20,7 @@ export const SKIP_DIRS = new Set([
   'run',
   'export',
   '.sync',
+  '.freebuff',
   'coverage',
   '.idea',
   '.vscode-test',

@@ -187,3 +187,24 @@ paths and scripts were updated.
 
 **Consequence.** Two applications can be installed side by side or inspected together without
 package-name collisions, and an export bundle is unambiguous.
+
+---
+
+## ADR-014 — Git is the only local ↔ page transport
+
+**Context.** The request was a permanent, automatic connection between the local folder and the
+uploaded project entries on the page, without repeated ZIP uploads. The platform was inspected
+rather than assumed: Freebuff Desktop already reads and writes the real folder, while a Cloud
+project is a per-chat copy with no local-folder link, no watcher, no write-back and no public
+API for pushing files into an existing project entry. Uploads are archives.
+
+**Decision.** Keep the Desktop binding as the development connection (no uploads at all) and
+use the project's git remote as the transport to the page side, with `tooling/sync/agent.mjs`
+as the lightweight local agent that journals, commits, pushes and pulls. Do not build a fake
+upload channel, a mirror daemon, or a second copy of the tree.
+
+**Consequence.** Changes reach the page by push plus pull, not by an always-on channel into a
+Cloud snapshot. The local folder stays authoritative, history is recoverable, conflicts are
+detected instead of overwritten, and the limitation is documented rather than hidden. Should
+the platform ever expose a linked-folder API, only the agent's transport layer changes;
+`sync/projects.json` already describes the identity mapping it would need.
