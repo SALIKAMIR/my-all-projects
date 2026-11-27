@@ -238,8 +238,12 @@ refreshes itself without a pull; that mechanism does not exist.
 4. **Two applications are outside the workspace repository** by design, because they already
    have their own. A shared-package change reaches them through their own repositories.
 5. **Runtime databases are not synchronised.** That is intentional — see §6.
-6. **The agent is not registered to start at logon.** That changes system startup state, so it is
-   left as an explicit choice; start it with the command in §11.
+6. **The agent is registered to start at logon.** Task `Essenziat Sync` (ONLOGON, apply mode,
+   every 5s) was created via `tooling/sync/register-sync.ps1` (Task Scheduler cmdlets, because
+   `schtasks /TR` cannot quote a command line that contains spaces in both the executable and the
+   arguments). It runs elevated as the signed-in user and uses the credentials already stored on
+   this machine. It does not survive being disabled: re-run the script (or `Start-ScheduledTask`)
+   to bring it back.
 
 ---
 
