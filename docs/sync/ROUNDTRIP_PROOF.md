@@ -10,3 +10,6 @@ pushed to `origin`, and then read back from a fresh clone of that remote.
 - Excluded by policy: `.env*`, `*.db`/`*.sqlite*`, `data-store.json`, logs, `.sync/`, `node_modules`
 
 Nothing here is application data; it is a marker only.
+
+Background run: this line was appended while `agent.mjs start --apply` was watching the folder,
+and published by it without any command being run.
