@@ -228,27 +228,29 @@ refreshes itself without a pull; that mechanism does not exist.
 
 1. **No continuous channel into an uploaded Cloud project.** Cloud copies are per chat and are
    refreshed by pulling from the repository, not by this machine pushing files.
-2. **The remote does not exist yet.** Until a GitHub repository is created and added as
-   `origin` (§11), the agent records history locally only and says so.
+2. **The remote exists and is wired.** `origin` is
+   `https://github.com/SALIKAMIR/my-all-projects.git` and `main` tracks it. Verified end to end:
+   one `--apply` cycle committed `1a5464b`, pushed, and a fresh clone of the remote contained the
+   identical file at the identical commit. **The repository is public**; switch it to private in
+   *Settings → General → Danger zone* if that is not wanted.
 3. **Credentials.** Pushing uses the git credentials already configured on this machine. None
    were read, created or stored by this work.
 4. **Two applications are outside the workspace repository** by design, because they already
    have their own. A shared-package change reaches them through their own repositories.
 5. **Runtime databases are not synchronised.** That is intentional — see §6.
-6. **The agent is not registered to start at logon**, because that requires the remote to make
-   sense and changes system startup state.
+6. **The agent is not registered to start at logon.** That changes system startup state, so it is
+   left as an explicit choice; start it with the command in §11.
 
 ---
 
 ## 11. How to use it
 
-**The only step that cannot be done for you** is creating the GitHub repository: it needs your
-account. Then:
+The repository, the remote and the first push are done:
 
 ```bash
 cd "C:/Users/musar/OneDrive/Desktop/my all projects"
-git remote add origin https://github.com/<your-username>/essenziat-digital.git
-git push -u origin main
+git remote -v          # origin -> https://github.com/SALIKAMIR/my-all-projects.git
+git status -sb         # ## main...origin/main
 ```
 
 In Freebuff: **Settings → Connections → GitHub**, install the app for that repository, then open
