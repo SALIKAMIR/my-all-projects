@@ -168,13 +168,20 @@ function cycle({ apply, init }) {
       result.errors.push(message);
       recordFailure(state, 'stage', message);
     } else if (git.staged(ROOT)) {
-      const message = `sync: ${summarise(events)}`;
+      // Describe what is actually staged, not every path that looked changed.
+      const stats = git.stagedStats(ROOT);
+      const parts = [];
+      if (stats.added) parts.push(`${stats.added} added`);
+      if (stats.modified) parts.push(`${stats.modified} modified`);
+      if (stats.removed) parts.push(`${stats.removed} removed`);
+      const detail = parts.join(', ') || 'changes';
+      const message = `sync: ${detail}`;
       const committed = git.commit(ROOT, message);
       if (committed.ok) {
         result.committed = true;
         result.commitMessage = message;
-        appendLog(ROOT, `committed ${summarise(events)}`);
-        pushHistory(state, 'commit', summarise(events));
+        appendLog(ROOT, `committed ${detail}`);
+        pushHistory(state, 'commit', detail);
       } else {
         const error = `git commit failed: ${committed.stderr || committed.error}`;
         result.errors.push(error);
