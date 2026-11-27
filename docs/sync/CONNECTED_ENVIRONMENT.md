@@ -241,9 +241,11 @@ refreshes itself without a pull; that mechanism does not exist.
 6. **The agent is registered to start at logon.** Task `Essenziat Sync` (ONLOGON, apply mode,
    every 5s) was created via `tooling/sync/register-sync.ps1` (Task Scheduler cmdlets, because
    `schtasks /TR` cannot quote a command line that contains spaces in both the executable and the
-   arguments). It runs elevated as the signed-in user and uses the credentials already stored on
-   this machine. It does not survive being disabled: re-run the script (or `Start-ScheduledTask`)
-   to bring it back.
+   arguments). It runs as the signed-in user with **limited** (non-elevated) privileges — that is
+   enough for file writes and git, and avoids elevated interactive tasks being refused
+   (`0x800710E0`) after a desktop session change. It uses the credentials already stored on this
+   machine. It does not survive being disabled: re-run the script (or `Start-ScheduledTask`) to
+   bring it back.
 
 ---
 
