@@ -1,0 +1,320 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import request from 'supertest';
+import type { Express } from 'express';
+import { prisma } from '../src/database/prisma.js';
+
+/**
+ * Integration coverage against the real PostgreSQL database and the real Express app.
+ * Every test creates its own organization with unique addresses, so the demo seed is
+ * never mutated. Created organizations are removed (cascade) after the suite.
+ */
+
+let app: Express;
+const createdOrgIds: string[] = [];
+const stamp = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+type Session = {
+  agent: ReturnType<typeof request.agent>;
+  csrf: string;
+  orgId: string;
+  userId: string;
+  email: string;
+  password: string;
+};
+
+async function registerOrg(label: string, password = 'StrongPass123'): Promise<Session> {
+  const email = `qa-${stamp}-${label}@essenziat.test`;
+  const agent = request.agent(app);
+  const res = await agent.post('/api/auth/register').send({
+    organizationName: `QA ${label} ${stamp}`,
+    name: `QA ${label}`,
+    email,
+    password,
+    currency: 'USD',
+  });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  createdOrgIds.push(res.body.organization.id);
+  return {
+    agent,
+    csrf: res.body.csrfToken as string,
+    orgId: res.body.organization.id as string,
+    userId: res.body.user.id as string,
+    email,
+    password,
+  };
+}
+
+async function createVenue(session: Session, name: string) {
+  const res = await session.agent
+    .post('/api/venues')
+    .set('x-csrf-token', session.csrf)
+    .send({ name, venueType: 'BALLROOM', capacity: 180, city: 'Lisbon', pricePerDay: 2400 });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body.venue as { id: string; name: string };
+}
+
+async function createClient(session: Session, name: string) {
+  const res = await session.agent
+    .post('/api/clients')
+    .set('x-csrf-token', session.csrf)
+    .send({ name, email: `${name.toLowerCase().replace(/\W+/g, '.')}@example.com`, category: 'CORPORATE' });
+  expect(res.status, JSON.stringify(res.body)).toBe(201);
+  return res.body.client as { id: string; name: string };
+}
+
+beforeAll(async () => {
+  const { createApp } = await import('../src/app.js');
+  app = createApp();
+  await prisma.$queryRaw`SELECT 1`;
+});
+
+afterAll(async () => {
+  if (createdOrgIds.length > 0) {
+    await prisma.organization.deleteMany({ where: { id: { in: createdOrgIds } } });
+  }
+  await prisma.$disconnect();
+});
+
+describe('platform health', () => {
+  it('reports the API as healthy without authentication', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ ok: true, service: 'essenziat-api' });
+  });
+
+  it('requires authentication for organization data', async () => {
+    const res = await request(app).get('/api/events');
+    expect(res.status).toBe(401);
+  });
+});
+
+describe('authentication, CSRF and sessions', () => {
+  it('registers an owner, issues a session and exposes the org context', async () => {
+    const session = await registerOrg('session');
+    const me = await session.agent.get('/api/auth/session');
+    expect(me.status).toBe(200);
+    expect(me.body.authenticated).toBe(true);
+    expect(me.body.activeOrganizationId).toBe(session.orgId);
+    expect(me.body.role).toBe('OWNER');
+    expect(me.body.permissions).toContain('settings.write');
+    expect(me.body.organization.name).toContain('QA session');
+  });
+
+  it('rejects mutating requests without the CSRF header', async () => {
+    const session = await registerOrg('csrf');
+    const blocked = await session.agent.post('/api/venues').send({ name: 'No token venue', capacity: 10 });
+    expect(blocked.status).toBe(403);
+    expect(blocked.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('logs a registered user back in with the correct password only', async () => {
+    const session = await registerOrg('login');
+    const wrong = await request(app).post('/api/auth/login').send({ email: session.email, password: 'WrongPass123' });
+    expect(wrong.status).toBe(401);
+
+    const agent = request.agent(app);
+    const login = await agent.post('/api/auth/login').send({ email: session.email, password: session.password });
+    expect(login.status).toBe(200);
+    expect(login.body.csrfToken).toBeTruthy();
+    const me = await agent.get('/api/auth/session');
+    expect(me.body.authenticated).toBe(true);
+    expect(me.body.user.email).toBe(session.email);
+  });
+});
+
+describe('organization isolation', () => {
+  it('never exposes one organization’s records to another', async () => {
+    const alpha = await registerOrg('alpha');
+    const beta = await registerOrg('beta');
+    const venue = await createVenue(alpha, 'Alpha Grand Hall');
+
+    const readOther = await beta.agent.get(`/api/venues/${venue.id}`);
+    expect(readOther.status).toBe(404);
+
+    const betaList = await beta.agent.get('/api/venues');
+    expect(betaList.status).toBe(200);
+    expect(betaList.body.items).toHaveLength(0);
+
+    const spoofed = await beta.agent.get('/api/venues').set('x-org-id', alpha.orgId);
+    expect(spoofed.status).toBe(403);
+    expect(spoofed.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('refuses to attach a booking to another organization’s venue', async () => {
+    const alpha = await registerOrg('alpha-rel');
+    const beta = await registerOrg('beta-rel');
+    const venue = await createVenue(alpha, 'Alpha Private Room');
+    const betaClient = await createClient(beta, 'Beta Client');
+
+    const res = await beta.agent
+      .post('/api/bookings')
+      .set('x-csrf-token', beta.csrf)
+      .send({
+        venueId: venue.id,
+        clientId: betaClient.id,
+        startAt: new Date(Date.now() + 500 * 86_400_000).toISOString(),
+        endAt: new Date(Date.now() + 501 * 86_400_000).toISOString(),
+        guestCount: 20,
+        amount: 100,
+        status: 'CONFIRMED',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/venue/i);
+  });
+});
+
+describe('role-based access control', () => {
+  it('lets a viewer read but not write or see finance', async () => {
+    const owner = await registerOrg('rbac');
+    const invite = await owner.agent
+      .post('/api/team')
+      .set('x-csrf-token', owner.csrf)
+      .send({ name: 'QA Viewer', email: `qa-${stamp}-viewer@essenziat.test`, role: 'VIEWER' });
+    expect(invite.status, JSON.stringify(invite.body)).toBe(201);
+    expect(invite.body.temporaryPassword).toBeTruthy();
+    expect(invite.body.inviteEmailSent).toBe(false);
+
+    const viewerAgent = request.agent(app);
+    const login = await viewerAgent
+      .post('/api/auth/login')
+      .send({ email: `qa-${stamp}-viewer@essenziat.test`, password: invite.body.temporaryPassword });
+    expect(login.status).toBe(200);
+    const csrf = login.body.csrfToken as string;
+
+    const read = await viewerAgent.get('/api/events');
+    expect(read.status).toBe(200);
+
+    const write = await viewerAgent
+      .post('/api/events')
+      .set('x-csrf-token', csrf)
+      .send({
+        title: 'Viewer should not create this',
+        startAt: new Date(Date.now() + 600 * 86_400_000).toISOString(),
+        endAt: new Date(Date.now() + 601 * 86_400_000).toISOString(),
+      });
+    expect(write.status).toBe(403);
+
+    const finance = await viewerAgent.get('/api/finance/summary');
+    expect(finance.status).toBe(403);
+
+    const me = await viewerAgent.get('/api/auth/session');
+    expect(me.body.role).toBe('VIEWER');
+    expect(me.body.permissions).not.toContain('events.write');
+  });
+});
+
+describe('bookings and venue availability', () => {
+  it('creates a confirmed booking, reports conflicts and rejects overlapping ones', async () => {
+    const session = await registerOrg('booking');
+    const venue = await createVenue(session, 'Booking Test Hall');
+    const client = await createClient(session, 'Booking Client');
+
+    const start = new Date(Date.now() + 700 * 86_400_000);
+    const end = new Date(start.getTime() + 8 * 3_600_000);
+    const payload = {
+      venueId: venue.id,
+      clientId: client.id,
+      startAt: start.toISOString(),
+      endAt: end.toISOString(),
+      guestCount: 120,
+      amount: 5400,
+      status: 'CONFIRMED',
+    };
+
+    const created = await session.agent.post('/api/bookings').set('x-csrf-token', session.csrf).send(payload);
+    expect(created.status, JSON.stringify(created.body)).toBe(201);
+    expect(created.body.booking.reference).toMatch(/^BKG-/);
+
+    const available = await session.agent
+      .get('/api/bookings/availability')
+      .query({ venueId: venue.id, startAt: payload.startAt, endAt: payload.endAt });
+    expect(available.status).toBe(200);
+    expect(available.body.available).toBe(false);
+    expect(available.body.conflicts).toHaveLength(1);
+
+    const overlapStart = new Date(start.getTime() + 2 * 3_600_000);
+    const overlapEnd = new Date(start.getTime() + 6 * 3_600_000);
+    const conflict = await session.agent
+      .post('/api/bookings')
+      .set('x-csrf-token', session.csrf)
+      .send({ ...payload, startAt: overlapStart.toISOString(), endAt: overlapEnd.toISOString() });
+    expect(conflict.status).toBe(409);
+
+    const nonOverlapStart = new Date(start.getTime() + 24 * 3_600_000);
+    const nonOverlapEnd = new Date(nonOverlapStart.getTime() + 4 * 3_600_000);
+    const second = await session.agent
+      .post('/api/bookings')
+      .set('x-csrf-token', session.csrf)
+      .send({ ...payload, startAt: nonOverlapStart.toISOString(), endAt: nonOverlapEnd.toISOString() });
+    expect(second.status, JSON.stringify(second.body)).toBe(201);
+  });
+
+  it('rejects a guest count above the venue capacity', async () => {
+    const session = await registerOrg('capacity');
+    const venue = await createVenue(session, 'Small Studio');
+    const client = await createClient(session, 'Capacity Client');
+    const start = new Date(Date.now() + 800 * 86_400_000);
+
+    const res = await session.agent
+      .post('/api/bookings')
+      .set('x-csrf-token', session.csrf)
+      .send({
+        venueId: venue.id,
+        clientId: client.id,
+        startAt: start.toISOString(),
+        endAt: new Date(start.getTime() + 3_600_000).toISOString(),
+        guestCount: 5000,
+        amount: 100,
+        status: 'CONFIRMED',
+      });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/capacity/i);
+  });
+});
+
+describe('finance ledger', () => {
+  it('records a manual payment, exposes the receipt and voids it', async () => {
+    const session = await registerOrg('finance');
+    const venue = await createVenue(session, 'Finance Hall');
+    const client = await createClient(session, 'Finance Client');
+    const start = new Date(Date.now() + 900 * 86_400_000);
+
+    const bookingRes = await session.agent
+      .post('/api/bookings')
+      .set('x-csrf-token', session.csrf)
+      .send({
+        venueId: venue.id,
+        clientId: client.id,
+        startAt: start.toISOString(),
+        endAt: new Date(start.getTime() + 5 * 3_600_000).toISOString(),
+        guestCount: 40,
+        amount: 9000,
+        status: 'CONFIRMED',
+      });
+    expect(bookingRes.status, JSON.stringify(bookingRes.body)).toBe(201);
+    const bookingId = bookingRes.body.booking.id as string;
+
+    const paymentRes = await session.agent
+      .post('/api/finance/payments')
+      .set('x-csrf-token', session.csrf)
+      .send({ amount: 3000, method: 'BANK_TRANSFER', reference: 'QA-TRANSFER-1', bookingId });
+    expect(paymentRes.status, JSON.stringify(paymentRes.body)).toBe(201);
+    expect(Number(paymentRes.body.payment.amount)).toBe(3000);
+
+    const receipt = await session.agent.get(`/api/finance/payments/${paymentRes.body.payment.id}/receipt`);
+    expect(receipt.status).toBe(200);
+    expect(receipt.body.receipt.receiptNumber).toMatch(/^RCPT-/);
+    expect(receipt.body.receipt.amount).toBe(3000);
+    expect(receipt.body.receipt.client.name).toBe('Finance Client');
+
+    const summary = await session.agent.get('/api/finance/summary');
+    expect(summary.status).toBe(200);
+    expect(summary.body.totals.revenue).toBeGreaterThanOrEqual(3000);
+
+    const voided = await session.agent.delete(`/api/finance/payments/${paymentRes.body.payment.id}`).set('x-csrf-token', session.csrf);
+    expect(voided.status).toBe(200);
+
+    const after = await session.agent.get('/api/finance/payments');
+    expect(after.body.items.find((p: { id: string }) => p.id === paymentRes.body.payment.id)).toBeFalsy();
+  });
+});

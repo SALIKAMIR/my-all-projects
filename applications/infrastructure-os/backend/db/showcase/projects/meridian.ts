@@ -1,0 +1,192 @@
+import type { ShowcaseProject } from '../types.js';
+
+/** Commercial office complex — new showcase project. */
+export const meridian: ShowcaseProject = {
+  code: 'MRD-04',
+  name: 'Meridian Business Tower',
+  projectType: 'building',
+  status: 'active',
+  priority: 'high',
+  description:
+    'Twenty-four storey commercial office tower with three basement parking levels, a double-height reception, shared conference floors, central plant and a unitised facade on Sheikh Zayed Road.',
+  client: 'Meridian Development Holdings',
+  address: 'Plot 27, Sheikh Zayed Road',
+  city: 'Dubai',
+  start: -240,
+  end: 300,
+  contractValue: 186_000_000,
+  approvedBudget: 172_000_000,
+  phases: [
+    { name: 'Enabling & Basement', start: -240, end: -120, progress: 100, status: 'completed' },
+    { name: 'Structure', start: -130, end: 60, progress: 72, status: 'active' },
+    { name: 'Facade & MEP', start: 20, end: 190, progress: 22, status: 'active' },
+    { name: 'Fitout & Handover', start: 150, end: 300, progress: 0, status: 'planned' },
+  ],
+  tasks: [
+    { name: 'Site establishment and traffic diversion', phase: 0, start: -240, days: 25, progress: 100, status: 'completed' },
+    { name: 'Diaphragm wall and shoring', phase: 0, start: -215, days: 55, progress: 100, status: 'completed' },
+    { name: 'Basement excavation to -12.5 m', phase: 0, start: -175, days: 45, progress: 100, status: 'completed' },
+    { name: 'Raft and basement slabs', phase: 0, start: -130, days: 40, progress: 100, status: 'completed' },
+    { name: 'Core walls and columns to L08', phase: 1, start: -85, days: 90, progress: 84, status: 'in_progress', priority: 'high' },
+    { name: 'Post-tensioned floor plates L02–L12', phase: 1, start: -60, days: 105, progress: 66, status: 'in_progress', priority: 'high' },
+    { name: 'Structural steel roof and plant screen', phase: 1, start: 25, days: 35, progress: 0, status: 'planned' },
+    { name: 'Unitised curtain wall installation', phase: 2, start: 20, days: 95, progress: 18, status: 'in_progress' },
+    { name: 'Chilled water risers and AHU plant', phase: 2, start: 40, days: 80, progress: 12, status: 'in_progress', assignee: 'site' },
+    { name: 'Electrical distribution and LV panels', phase: 2, start: 55, days: 70, progress: 0, status: 'planned' },
+    { name: 'Lobby and shared area fitout', phase: 3, start: 150, days: 60, progress: 0, status: 'planned' },
+    { name: 'Commissioning and authority handover', phase: 3, start: 250, days: 40, progress: 0, status: 'planned', priority: 'critical' },
+  ],
+  milestones: [
+    { name: 'Basement structure complete', due: -90, amount: 22_000_000, status: 'completed' },
+    { name: 'Tower structure topped out', due: 60, amount: 38_000_000, status: 'in_progress' },
+    { name: 'Facade watertight', due: 150, amount: 18_500_000, status: 'pending' },
+    { name: 'Practical completion', due: 295, amount: 26_000_000, status: 'pending' },
+  ],
+  risks: [
+    {
+      title: 'Curtain wall unit delivery slippage',
+      description: 'Imported facade units have a 16 week lead time; any delay moves the watertight milestone.',
+      probability: 'high',
+      impact: 'high',
+      severity: 'critical',
+      status: 'mitigating',
+    },
+    {
+      title: 'Authority approval for HV connection',
+      description: 'Substation energisation depends on utility approval of the load schedule.',
+      probability: 'medium',
+      impact: 'medium',
+      severity: 'medium',
+      status: 'open',
+    },
+  ],
+  issues: [
+    { title: 'Tower crane climb schedule conflict', description: 'Two cranes share the same climb window with the core jump form.', severity: 'medium', status: 'in_progress', due: 18 },
+  ],
+  buildings: [
+    {
+      name: 'Meridian Tower',
+      description: 'Office tower with basement parking, podium reception and typical office floors.',
+      kind: 'office',
+      widthMm: 42_000,
+      depthMm: 32_000,
+      baysX: 3,
+      baysY: 2,
+      withColumns: true,
+      withBeams: true,
+      floors: [
+        { name: 'Ground Floor', level: 0, elevationM: 0, heightM: 5.4, variation: 0 },
+        { name: 'Level 01', level: 1, elevationM: 5.4, heightM: 4.2, variation: 1 },
+        { name: 'Level 02', level: 2, elevationM: 9.6, heightM: 4.2, variation: 2, structural: true },
+        { name: 'Level 03', level: 3, elevationM: 13.8, heightM: 4.2, variation: 3 },
+        { name: 'Level 04', level: 4, elevationM: 18.0, heightM: 4.2, variation: 4 },
+        { name: 'Level 05', level: 5, elevationM: 22.2, heightM: 4.2, variation: 5, structural: true },
+        { name: 'Level 06', level: 6, elevationM: 26.4, heightM: 4.2, variation: 0 },
+        { name: 'Level 07', level: 7, elevationM: 30.6, heightM: 4.2, variation: 1, mep: true },
+        { name: 'Roof Plant', level: 8, elevationM: 34.8, heightM: 3.0, variation: 2 },
+      ],
+    },
+  ],
+  projectDrawings: [
+    { number: 'A-000', title: 'Site Plan and Setting Out', discipline: 'architectural', category: 'site-plan', scale: '1:500' },
+  ],
+  extraSheets: [
+    { number: 'A-901', title: 'Typical Section A-A', discipline: 'architectural', category: 'section', scale: '1:100' },
+    { number: 'A-902', title: 'North Elevation', discipline: 'architectural', category: 'elevation', scale: '1:200' },
+  ],
+  boq: {
+    title: 'Meridian Business Tower — Measured Works',
+    description: 'Substructure, superstructure, facade, services and fitout measured works.',
+    status: 'approved',
+    items: [
+      { no: '01-010', description: 'Excavation for basement, disposal off site', unit: 'm3', qty: 38_500, rate: 42, category: 'Earthwork', source: 'approved' },
+      { no: '02-010', description: 'Diaphragm wall 800 mm with reinforcement', unit: 'm2', qty: 6_400, rate: 780, category: 'Substructure', source: 'approved' },
+      { no: '02-020', description: 'Raft foundation reinforced concrete C50', unit: 'm3', qty: 4_850, rate: 690, category: 'Substructure', source: 'approved' },
+      { no: '03-010', description: 'Reinforced concrete core walls C60', unit: 'm3', qty: 3_200, rate: 940, category: 'Superstructure', source: 'geometry' },
+      { no: '03-020', description: 'Post-tensioned floor plates 300 mm', unit: 'm2', qty: 33_600, rate: 465, category: 'Superstructure', source: 'geometry' },
+      { no: '03-030', description: 'Structural steel roof framing', unit: 't', qty: 420, rate: 5_450, category: 'Superstructure', source: 'manual' },
+      { no: '04-010', description: 'Unitised curtain wall, double glazed', unit: 'm2', qty: 21_800, rate: 1_380, category: 'Facade', source: 'manual' },
+      { no: '05-010', description: 'Chilled water pipework and risers', unit: 'm', qty: 4_300, rate: 385, category: 'HVAC', source: 'estimated' },
+      { no: '05-020', description: 'LV distribution boards and cabling', unit: 'no', qty: 62, rate: 18_500, category: 'Electrical', source: 'manual' },
+      { no: '06-010', description: 'Raised access floor to office plates', unit: 'm2', qty: 22_400, rate: 210, category: 'Fitout', source: 'manual' },
+      { no: '07-010', description: 'Fire alarm and sprinkler installation', unit: 'm2', qty: 27_000, rate: 165, category: 'Fire', source: 'estimated' },
+      { no: '08-010', description: 'Passenger lift supply and install', unit: 'no', qty: 12, rate: 385_000, category: 'Vertical transport', source: 'manual' },
+    ],
+  },
+  costCodes: [
+    { code: '01-BS', name: 'Basement & Substructure', budget: 34_000_000 },
+    { code: '02-ST', name: 'Superstructure', budget: 52_000_000 },
+    { code: '03-FA', name: 'Facade', budget: 38_000_000 },
+    { code: '04-ME', name: 'MEP & Fitout', budget: 48_000_000 },
+  ],
+  materials: [
+    { code: 'MRD-CON-50', name: 'Ready-mix concrete C50', category: 'Concrete', unit: 'm3', reorder: 120, cost: 315, stock: 260 },
+    { code: 'MRD-STL-20', name: 'Reinforcement bar 20 mm', category: 'Steel', unit: 't', reorder: 40, cost: 2_720, stock: 86 },
+    { code: 'MRD-GLS-UNIT', name: 'Curtain wall unit 1.5 × 3.6 m', category: 'Facade', unit: 'no', reorder: 60, cost: 7_400, stock: 42 },
+    { code: 'MRD-DCT-600', name: 'Galvanised ducting 600 mm', category: 'HVAC', unit: 'm', reorder: 200, cost: 96, stock: 380 },
+    { code: 'MRD-CBL-4C', name: 'LV cable 4C × 185 mm²', category: 'Electrical', unit: 'm', reorder: 500, cost: 148, stock: 720 },
+  ],
+  suppliers: [
+    { key: 'facade', name: 'Emirates Facade Systems', category: 'Curtain wall', email: 'projects@efs.example' },
+    { key: 'mep', name: 'Gulf MEP Contracting', category: 'Mechanical & electrical', email: 'supply@gulfmep.example' },
+  ],
+  purchases: [
+    {
+      number: 'PO-MRD-0001',
+      supplierKey: 'facade',
+      status: 'partially_received',
+      expectedOffset: 12,
+      received: true,
+      items: [
+        { materialCode: 'MRD-GLS-UNIT', description: 'Curtain wall unit 1.5 × 3.6 m', unit: 'no', qty: 60, rate: 7_400 },
+        { materialCode: 'MRD-DCT-600', description: 'Galvanised ducting 600 mm', unit: 'm', qty: 180, rate: 96 },
+      ],
+    },
+  ],
+  expenses: [
+    { description: 'Diaphragm wall subcontract certificate 03', supplierKey: 'mep', amount: 4_250_000, costCode: '01-BS', offset: -46, status: 'approved' },
+    { description: 'Concrete supply — core walls', supplierKey: 'facade', amount: 2_180_000, costCode: '02-ST', offset: -28, status: 'approved' },
+    { description: 'Facade mock-up and testing', supplierKey: 'facade', amount: 640_000, costCode: '03-FA', offset: -14, status: 'submitted' },
+  ],
+  quality: {
+    inspections: [
+      { number: 'INS-MRD-001', title: 'Core wall reinforcement — level 06', location: 'Level 06, grid B–D', offset: -9, status: 'completed', result: 'pass' },
+      { number: 'INS-MRD-002', title: 'Curtain wall mock-up performance test', location: 'Off-site test rig', offset: -4, status: 'completed', result: 'conditional' },
+      { number: 'INS-MRD-003', title: 'AHU plant room pipework pressure test', location: 'Level 07 plant room', offset: 6, status: 'scheduled', result: null },
+    ],
+    ncrs: [
+      { number: 'NCR-MRD-001', title: 'Curtain wall bracket tolerance exceeded', description: 'Bracket cast-in positions deviated 22 mm from the approved setting-out drawing at two bays.', severity: 'major', status: 'verification' },
+    ],
+  },
+  safety: [
+    { type: 'observation', offset: -3, description: 'Edge protection incomplete at level 07 slab perimeter.', severity: 'high', action: 'Additional guardrails installed and inspected.', status: 'closed' },
+    { type: 'toolbox_talk', offset: -5, description: 'Toolbox talk on crane lift exclusion zones attended by 84 workers.', severity: 'low', action: 'Attendance recorded.', status: 'closed' },
+    { type: 'inspection', offset: -1, description: 'Monthly scaffold and formwork inspection across active levels.', severity: 'medium', action: 'Two tags replaced.', status: 'closed' },
+  ],
+  documents: [
+    { title: 'Structural design basis and loadings', category: 'technical', description: 'Design basis, imposed loadings and durability requirements.', status: 'approved', visibility: 'client' },
+    { title: 'Facade performance specification', category: 'specification', description: 'Thermal, acoustic and water-tightness performance criteria.', status: 'approved' },
+    { title: 'Basement waterproofing method statement', category: 'method-statement', description: 'Approved sequence for membrane application and protection.', status: 'in_review' },
+  ],
+  rfis: [
+    { number: 'RFI-MRD-001', subject: 'Curtain wall bracket embedment depth', question: 'Confirm embedment depth at slab edge where the upstand is omitted on level 04.', status: 'responded', priority: 'high', offset: -7 },
+    { number: 'RFI-MRD-002', subject: 'AHU access panel clearance', question: 'Maintenance clearance conflicts with the structural beam at grid C on level 07.', status: 'open', priority: 'medium', offset: 4 },
+  ],
+  approvals: [
+    { title: 'Approve facade mock-up test results', entityType: 'document', notes: 'Submitted with laboratory report and remedial proposal for two failed cycles.' },
+    { title: 'Approve revised lift traffic analysis', entityType: 'document', notes: 'Twelve-car group control revised after tenant mix update.' },
+  ],
+  contracts: [
+    { number: 'C-MRD-001', title: 'Main construction contract', type: 'main', counterparty: 'Meridian Development Holdings', value: 186_000_000, status: 'active' },
+    { number: 'SC-MRD-002', title: 'Curtain wall supply and install', type: 'subcontract', counterparty: 'Emirates Facade Systems', value: 31_500_000, status: 'active' },
+  ],
+  dprs: [
+    { offset: -1, workforce: 214, completed: 'Core jump form advanced to level 08; PT slab stressing completed at level 05.', delays: 'Tower crane maintenance for 90 minutes.', weather: 'Clear', status: 'verified' },
+    { offset: -2, workforce: 206, completed: 'Curtain wall brackets installed on level 02 north elevation.', delays: 'None.', weather: 'Hazy', status: 'verified' },
+    { offset: -3, workforce: 198, completed: 'MEP riser sleeves set out on levels 06 and 07.', delays: 'Late delivery of embedded plates.', weather: 'Clear', status: 'submitted' },
+  ],
+  equipment: [
+    { code: 'EQ-MRD-TC1', name: 'Tower crane Liebherr 250 EC-B', type: 'crane', rate: 355, status: 'in_use' },
+    { code: 'EQ-MRD-CP1', name: 'Concrete pump Schwing S36', type: 'concrete', rate: 195, status: 'in_use' },
+  ],
+};

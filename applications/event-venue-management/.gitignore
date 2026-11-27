@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+.env
+.env.*
+!.env.example
+uploads/
+*.log
+coverage/
+.runtime/
+playwright-report/
+test-results/
+.DS_Store
+.vscode/
+.idea/
+app/frontend/.vite/
+*.tsbuildinfo

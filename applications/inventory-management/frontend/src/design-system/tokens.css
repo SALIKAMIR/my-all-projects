@@ -1,0 +1,280 @@
+/* ==========================================================================
+   ESSENZIAT AURORA GLASS — DESIGN TOKENS
+   The entire identity is built from exactly four brand colours:
+     1. Midnight Indigo  #171A2B
+     2. Electric Violet  #6756D9
+     3. Deep Teal        #238F91
+     4. Soft Rose        #D77D9C
+   White / grey / transparent white-black opacity values are neutral
+   surfaces and contrast treatments, never additional brand accents.
+   ========================================================================== */
+
+:root {
+  /* ---- Brand ---- */
+  --indigo: #171a2b;
+  --violet: #6756d9;
+  --teal: #238f91;
+  --rose: #d77d9c;
+
+  --violet-rgb: 103, 86, 217;
+  --teal-rgb: 35, 143, 145;
+  --rose-rgb: 215, 125, 156;
+  --indigo-rgb: 23, 26, 43;
+
+  /* ---- Semantic aliases (single source of truth) ---- */
+  --accent: var(--violet);
+  --accent-soft: rgba(var(--violet-rgb), 0.16);
+  --accent-line: rgba(var(--violet-rgb), 0.45);
+  --positive: var(--teal);
+  --warning: var(--rose);
+  --negative: var(--rose);
+
+  /* Compatibility aliases still referenced by existing modules */
+  --accent-amber: var(--violet);
+  --emerald: var(--teal);
+  --cyan: #2aa7a9;
+  --blue: var(--violet);
+  --magenta: var(--rose);
+  --amber: var(--rose);
+
+  /* ---- Atmospheric canvas ---- */
+  --bg-primary: #12141f;
+  --bg-deep: #0d0f18;
+  --scrim: rgba(8, 9, 15, 0.62);
+
+  /* ---- Surface hierarchy (glass levels 1 → 4) ---- */
+  --glass-1: rgba(24, 27, 44, 0.62);
+  --glass-2: rgba(30, 33, 53, 0.55);
+  --glass-3: rgba(36, 40, 63, 0.45);
+  --glass-4: rgba(29, 32, 51, 0.92);
+
+  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-border-soft: rgba(255, 255, 255, 0.07);
+  --glass-border-strong: rgba(255, 255, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.055);
+
+  --blur-1: 22px;
+  --blur-2: 16px;
+  --blur-3: 12px;
+  --blur-4: 30px;
+
+  /* Legacy surface tokens, remapped to dark glass */
+  --surface-card: rgba(32, 35, 56, 0.55);
+  --surface-secondary: #eef0f8;
+  --surface-subtle: rgba(255, 255, 255, 0.055);
+  --surface-hover: rgba(255, 255, 255, 0.09);
+  --surface-border: rgba(255, 255, 255, 0.09);
+  --surface-border-strong: rgba(255, 255, 255, 0.16);
+
+  /* ---- Text ---- */
+  --text-main: #e8eaf4;
+  --text-muted: #a7aec7;
+  --text-subtle: #7c84a0;
+  --text-inverse: #171a2b;
+
+  /* ---- Sidebar ---- */
+  --sidebar-bg: rgba(22, 25, 41, 0.78);
+  --sidebar-text: #e8eaf4;
+  --sidebar-muted: #9aa2bd;
+  --sidebar-hover: rgba(255, 255, 255, 0.07);
+  --sidebar-active: var(--violet);
+  --sidebar-active-bg: rgba(var(--violet-rgb), 0.18);
+  --sidebar-rail-width: 72px;
+  --sidebar-expanded-width: 252px;
+
+  /* ---- Shadow ---- */
+  --shadow-1: 0 18px 38px -28px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  --shadow-2: 0 24px 60px -34px rgba(0, 0, 0, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --shadow-3: 0 40px 90px -40px rgba(0, 0, 0, 0.95), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --glow-violet: 0 12px 30px -16px rgba(var(--violet-rgb), 0.85);
+
+  /* ---- Spacing scale ---- */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-20: 20px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --sp-40: 40px;
+  --sp-48: 48px;
+  --sp-64: 64px;
+
+  /* ---- Radii ---- */
+  --radius-xs: 8px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-2xl: 26px;
+  --radius: var(--radius-md);
+  --radius-full: 9999px;
+
+  /* ---- Motion ---- */
+  --motion-micro: 140ms;
+  --motion-base: 220ms;
+  --motion-overlay: 300ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* ---- Type ---- */
+  --font-display: 'Space Grotesk', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: var(--font);
+  --font-ui: var(--font-display);
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --mono: var(--font-mono);
+
+  /* ---- Layout ---- */
+  --shell-pad-x: clamp(14px, 2vw, 32px);
+  --shell-pad-y: clamp(12px, 1.6vw, 24px);
+  --workspace-radius: 26px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--bg-deep);
+  color: var(--text-main);
+  font-family: var(--font);
+  font-size: 14px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(var(--violet-rgb), 0.45);
+  color: #fff;
+}
+
+:focus-visible {
+  outline: 2px solid rgba(var(--violet-rgb), 0.85);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+/* Scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.24);
+}
+
+/* ---- Small utilities used across modules ---- */
+.row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.between {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 0;
+}
+.sub {
+  color: var(--text-subtle);
+  font-size: 12px;
+}
+.dim {
+  color: var(--text-subtle);
+}
+.muted {
+  color: var(--text-muted);
+}
+.strong {
+  font-weight: 600;
+  color: var(--text-main);
+}
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+.nowrap {
+  white-space: nowrap;
+}
+.center {
+  text-align: center;
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Progress bar used by Reports and module summaries */
+.progress {
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.progress > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--violet);
+  transition: width var(--motion-base) var(--ease-out);
+}

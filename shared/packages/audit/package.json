@@ -1,0 +1,12 @@
+{
+  "name": "@essenziat/audit",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Audit event contracts, redaction and sink dispatch.",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": { ".": "./src/index.ts" },
+  "sideEffects": false,
+  "dependencies": { "@essenziat/common-utilities": "file:../common-utilities" }
+}

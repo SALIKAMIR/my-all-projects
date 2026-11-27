@@ -1,0 +1,34 @@
+{
+  "name": "essenziat-restaurant-os",
+  "displayName": "ESSENZIAT RESTAURANT OS",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Enterprise restaurant management, POS and operations SaaS by ESSENZIAT DIGITAL.",
+  "license": "UNLICENSED",
+  "scripts": {
+    "dev": "pnpm -r --parallel --filter './frontend' --filter './backend' dev",
+    "dev:server": "pnpm --filter esenziat-server dev",
+    "dev:web": "pnpm --filter esenziat-web dev",
+    "build": "pnpm -r --filter './frontend' --filter './backend' --filter './packages/*' build",
+    "build:server": "pnpm --filter esenziat-server build",
+    "build:web": "pnpm --filter esenziat-web build",
+    "typecheck": "pnpm -r --parallel --filter './packages/*' --filter './frontend' --filter './backend' exec -- tsc --noEmit",
+    "db:start": "pnpm --filter @esenziat/db exec -- node bin/db-start.cjs",
+    "db:migrate": "node bin/db-migrate.js",
+    "db:seed": "pnpm --filter @esenziat/db exec -- node bin/db-seed.cjs",
+    "db:reset-dev": "pnpm --filter @esenziat/db exec -- node bin/db-reset-dev.cjs",
+    "db:status": "pnpm --filter @esenziat/db exec -- node bin/db-status.cjs",
+    "start": "pnpm --filter esenziat-server dev",
+    "lint": "pnpm -r --parallel --filter './packages/*' --filter './frontend' --filter './backend' exec -- eslint .",
+    "test": "pnpm -r --parallel --filter './packages/*' --filter './frontend' --filter './backend' exec -- vitest run",
+    "test:server": "pnpm --filter @esenziat/api test",
+    "test:web": "pnpm --filter esenziat-web test",
+    "studio": "pnpm --filter @esenziat/db exec -- node bin/db-studio.cjs",
+    "prep:dev": "pnpm install && pnpm db:migrate"
+  },
+  "packageManager": "pnpm@10.12.1",
+  "devDependencies": {
+    "pnpm": "^12.18.0",
+    "tsx": "^4.23.15"
+  }
+}

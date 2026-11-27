@@ -1,0 +1,51 @@
+/*
+ * Shared accessibility foundations.
+ *
+ * Focus visibility and reduced-motion behaviour are the two rules every
+ * application must honour; everything else is app-local styling.
+ */
+
+:focus-visible {
+  outline: 2px solid var(--es-accent, #22d3ee);
+  outline-offset: 2px;
+  border-radius: var(--es-radius-sm, 6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+.es-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.es-skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  padding: var(--es-space-sm, 8px) var(--es-space-lg, 16px);
+  background: var(--es-surface-raised, #0d1421);
+  color: var(--es-text-primary, #f1f5f9);
+  border-radius: var(--es-radius-md, 10px);
+}
+
+.es-skip-link:focus {
+  left: var(--es-space-lg, 16px);
+  top: var(--es-space-lg, 16px);
+}

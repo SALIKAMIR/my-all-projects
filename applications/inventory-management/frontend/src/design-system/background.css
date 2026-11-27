@@ -1,0 +1,75 @@
+/* ==========================================================================
+   AURORA ATMOSPHERE
+   Midnight Indigo base with three blended colour fields:
+   Electric Violet (upper-left), Deep Teal (upper-right), Soft Rose (lower-right).
+   Fixed to the viewport so the environment never changes between routes.
+   ========================================================================== */
+
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background-color: var(--indigo);
+  background-image:
+    radial-gradient(120% 90% at 6% -14%, rgba(var(--violet-rgb), 0.52), transparent 62%),
+    radial-gradient(110% 85% at 98% -10%, rgba(var(--teal-rgb), 0.42), transparent 64%),
+    radial-gradient(130% 105% at 94% 114%, rgba(var(--rose-rgb), 0.34), transparent 62%),
+    radial-gradient(90% 70% at 46% 118%, rgba(var(--violet-rgb), 0.2), transparent 70%),
+    linear-gradient(168deg, #171a2b 0%, #141726 46%, #10121d 100%);
+}
+
+.aurora__bloom {
+  position: absolute;
+  inset: -25%;
+  background-image:
+    radial-gradient(closest-side at 26% 24%, rgba(var(--violet-rgb), 0.46), transparent 72%),
+    radial-gradient(closest-side at 76% 16%, rgba(var(--teal-rgb), 0.36), transparent 70%),
+    radial-gradient(closest-side at 82% 84%, rgba(var(--rose-rgb), 0.3), transparent 70%);
+  filter: blur(70px);
+  opacity: 0.85;
+  transform: translate3d(0, 0, 0);
+  animation: aurora-drift 52s var(--ease-soft) infinite alternate;
+  will-change: transform;
+}
+
+/* Soft vignette keeps text contrast intact at the edges */
+.aurora__vignette {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(110% 80% at 50% 40%, transparent 40%, rgba(8, 9, 15, 0.35) 100%),
+    linear-gradient(180deg, rgba(8, 9, 15, 0.18), rgba(8, 9, 15, 0.42));
+}
+
+/* Very subtle grain to break up gradient banding (no images required) */
+.aurora__grain {
+  position: absolute;
+  inset: 0;
+  opacity: 0.16;
+  mix-blend-mode: overlay;
+  background-image:
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.045) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
+  background-size: 3px 3px, 4px 4px;
+}
+
+@keyframes aurora-drift {
+  0% {
+    transform: translate3d(-1.5%, -1%, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(1.2%, 1.6%, 0) scale(1.04);
+  }
+  100% {
+    transform: translate3d(-0.8%, 2.2%, 0) scale(1.02);
+  }
+}
+
+/* The ambient environment is static for users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .aurora__bloom {
+    animation: none;
+  }
+}

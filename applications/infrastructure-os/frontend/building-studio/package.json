@@ -1,0 +1,22 @@
+{
+  "name": "@essenziat/building-studio",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ESSENZIAT Building Studio — drawing, CAD, BIM, model and quantity workspace. Consumed by the main construction OS application; not a standalone service.",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./*": "./src/*"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.62.0",
+    "lucide-react": "^0.468.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-router-dom": "^7.1.1",
+    "three": "^0.171.0"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  }
+}

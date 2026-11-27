@@ -1,0 +1,45 @@
+# Installed dependencies (every application installs its own)
+node_modules/
+
+# Build output and caches
+dist/
+build/
+coverage/
+.turbo/
+.next/
+*.tsbuildinfo
+
+# Local environment files and secrets
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# Runtime databases and local service state
+*.db
+*.db-wal
+*.db-shm
+data-store.json
+.wrangler/
+.postgres/
+run/
+.runtime/
+.data/
+data/*.db
+
+# Generated tooling output
+tooling/inventory.json
+export/
+*.log
+
+# Sync agent journal and logs (local runtime state, never source)
+.sync/
+
+# Freebuff's own project marker is machine-local by design
+.freebuff/
+
+# These two applications already had their own git repository and remote before
+# the restructuring. They keep their own history and are deliberately not folded
+# into this repository as submodules, so the workspace history stays usable.
+/applications/gym-management/
+/applications/school-management/

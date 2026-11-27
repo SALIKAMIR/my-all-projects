@@ -1,0 +1,237 @@
+/* ==========================================================================
+   ESSENZIAT AURORA GLASS — TYPOGRAPHY
+   Space Grotesk: interface, headings, navigation, controls.
+   Inter: long-form / tabular reading text where clarity matters most.
+   JetBrains Mono: SKUs, codes, identifiers, timestamps, numeric columns.
+   ========================================================================== */
+
+body {
+  font-family: var(--font);
+  color: var(--text-main);
+  letter-spacing: 0.001em;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+.brand-name,
+.page-title,
+.panel-title,
+.modal-title,
+.stat-value,
+.btn,
+.tab,
+.seg,
+.nav-text {
+  font-family: var(--font-display);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+  color: var(--surface-secondary);
+  font-weight: 600;
+  letter-spacing: -0.022em;
+  line-height: 1.2;
+}
+
+h1 {
+  font-size: clamp(26px, 2.4vw, 32px);
+  font-weight: 600;
+}
+
+h2 {
+  font-size: clamp(21px, 1.9vw, 26px);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+h4 {
+  font-size: 14px;
+}
+
+p {
+  margin: 0;
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 1.6vw, 22px);
+}
+
+/* Page heading block used by every module */
+.page > div > h2,
+.page > h2 {
+  font-size: clamp(21px, 1.8vw, 25px);
+  letter-spacing: -0.03em;
+  font-weight: 600;
+}
+
+.page > div > p {
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.5;
+  max-width: 76ch;
+}
+
+.page-kicker {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.page-title {
+  font-size: 19px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--surface-secondary);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.panel-title {
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--surface-secondary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  letter-spacing: -0.012em;
+}
+
+.panel-sub {
+  font-size: 11.5px;
+  color: var(--text-subtle);
+  margin-top: 3px;
+  font-family: var(--font);
+  letter-spacing: 0.005em;
+  line-height: 1.45;
+}
+
+.modal-title {
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.modal-sub {
+  font-size: 12px;
+  color: var(--text-subtle);
+  margin-top: 2px;
+}
+
+.label {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat-label {
+  font-family: var(--font-display);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat-sub {
+  font-size: 12px;
+  color: var(--text-subtle);
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2vw, 31px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+  color: var(--surface-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+.stat-value small {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--text-muted);
+  margin-left: 3px;
+}
+
+.cell-title {
+  font-family: var(--font-display);
+  font-weight: 500;
+  color: var(--text-main);
+  letter-spacing: -0.006em;
+}
+
+.cell-sub {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-subtle);
+  letter-spacing: 0.005em;
+}
+
+.badge,
+.chip,
+.nav-section,
+.rail-section,
+kbd {
+  font-family: var(--font-mono);
+}
+
+table.table {
+  font-size: 13px;
+  font-family: var(--font);
+}
+
+table.table th {
+  font-family: var(--font-display);
+  font-size: 10.5px;
+  font-weight: 500;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-subtle);
+}
+
+.table .num,
+input[type='number'],
+.mono,
+.metric-figure,
+.chart-axis {
+  font-variant-numeric: tabular-nums;
+}
+
+.btn {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: 0.005em;
+}
+
+.truncate {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}

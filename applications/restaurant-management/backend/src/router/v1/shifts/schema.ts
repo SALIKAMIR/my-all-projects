@@ -1,0 +1,13 @@
+import { sql } from 'kysely';
+import { getDb } from '@esenziat/db';
+
+export async function bootstrapShiftsSchema() {
+  const db = getDb();
+  await db.schema.createTableIfNotExists('shifts').columns([db.schema.createTableColumn('id', 'varchar(255)', (c) => c.primaryKey()), db.schema.createTableColumn('organization_id', 'varchar(255)', (c) => c.notNull()), db.schema.createTableColumn('branch_id', 'varchar(255)', (c) => c.notNull()), db.schema.createTableColumn('employee_id', 'varchar(255)', (c) => c.notNull()), db.schema.createTableColumn('start_time', 'timestamptz', (c) => c.notNull()), db.schema.createTableColumn('end_time', 'timestamptz', (c) => c.notNull()), db.schema.createTableColumn('role', 'varchar(120)'), db.schema.createTableColumn('notes', 'text'), db.schema.createTableColumn('status', 'varchar(50)', (c) => c.notNull().default('scheduled')), db.schema.createTableColumn('created_by', 'varchar(255)'), db.schema.createTableColumn('created_at', 'timestamptz', (c) => c.notNull().default(sql`now()`)), db.schema.createTableColumn('updated_at', 'timestamptz', (c) => c.notNull().default(sql`now()`)), db.schema.createTableColumn('deleted_at', 'timestamptz')]).execute();
+  await db.schema.createIndexIfNotExists('shifts_org_branch_status_idx').on('shifts').columns(['organization_id', 'branch_id', 'status']).execute();
+  await db.schema.createIndexIfNotExists('shifts_employee_idx').on('shifts').columns(['employee_id']).execute();
+  await db.schema.createIndexIfNotExists('shifts_start_time_idx').on('shifts').columns(['start_time']).execute();
+  await db.schema.createTableIfNotExists('shift_attendances').columns([db.schema.createTableColumn('id', 'varchar(255)', (c) => c.primaryKey()), db.schema.createTableColumn('organization_id', 'varchar(255)', (c) => c.notNull()), db.schema.createTableColumn('shift_id', 'varchar(255)'), db.schema.createTableColumn('employee_id', 'varchar(255)', (c) => c.notNull()), db.schema.createTableColumn('clock_in', 'timestamptz', (c) => c.notNull()), db.schema.createTableColumn('clock_out', 'timestamptz'), db.schema.createTableColumn('notes', 'text'), db.schema.createTableColumn('created_by', 'varchar(255)'), db.schema.createTableColumn('created_at', 'timestamptz', (c) => c.notNull().default(sql`now()`)), db.schema.createTableColumn('updated_at', 'timestamptz', (c) => c.notNull().default(sql`now()`)), db.schema.createTableColumn('deleted_at', 'timestamptz')]).execute();
+  await db.schema.createIndexIfNotExists('shift_attendances_shift_idx').on('shift_attendances').columns(['shift_id']).execute();
+  await db.schema.createIndexIfNotExists('shift_attendances_employee_idx').on('shift_attendances').columns(['employee_id']).execute();
+}

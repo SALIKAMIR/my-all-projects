@@ -1,0 +1,15 @@
+{
+  "name": "@essenziat/ui",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Framework-agnostic design tokens and foundations shared by ESSENZIAT frontends. Application component libraries stay app-local because React and CSS toolchains differ.",
+  "type": "module",
+  "main": "./design-tokens/tokens.ts",
+  "types": "./design-tokens/tokens.ts",
+  "exports": {
+    ".": "./design-tokens/tokens.ts",
+    "./tokens.css": "./design-tokens/tokens.css",
+    "./base.css": "./foundations/base.css"
+  },
+  "sideEffects": ["*.css"]
+}

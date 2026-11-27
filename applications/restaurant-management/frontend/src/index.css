@@ -1,0 +1,71 @@
+@import "tailwindcss";
+
+@theme {
+  /* 60%: Warm Ivory Background */
+  --color-esenziat-bg: #F4F2EC;
+  /* 30%: White Surfaces & Clean Cards */
+  --color-esenziat-surface: #FFFFFF;
+  --color-esenziat-surface-2: #FAF9F5;
+  /* Crisp Borders */
+  --color-esenziat-border: #E5E2D8;
+  --color-esenziat-border-soft: #D8D4C7;
+  /* Readable Charcoal / Dark Neutral Typography */
+  --color-esenziat-text: #1F2421;
+  --color-esenziat-text-muted: #646E65;
+  /* 10%: Muted Sage Accent */
+  --color-essenziat-accent: #71866A;
+  --color-essenziat-accent-soft: rgba(113, 134, 106, 0.12);
+  /* Semantic Alerts */
+  --color-esenziat-warn: #D9822B;
+  --color-esenziat-error: #D14343;
+  --color-essenziat-success: #3D8B4D;
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "Liberation Sans", sans-serif;
+  --font-mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+}
+
+html {
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-esenziat-bg);
+  color: var(--color-esenziat-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-essenziat-accent);
+  color: #FFFFFF;
+}
+
+/* App shell utilities */
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--color-esenziat-border);
+  border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--color-esenziat-border-soft);
+}
+
+/* Focus ring */
+:focus-visible {
+  outline: 2px solid var(--color-essenziat-accent);
+  outline-offset: 2px;
+}

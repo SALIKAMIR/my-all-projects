@@ -1,0 +1,12 @@
+/* ==========================================================================
+   ESSENZIAT INVENTORY OS — ESSENZIAT AURORA GLASS
+   Entry stylesheet. All design decisions live in src/design-system/.
+   ========================================================================== */
+
+@import './design-system/tokens.css';
+@import './design-system/typography.css';
+@import './design-system/background.css';
+@import './design-system/glass.css';
+@import './design-system/dashboard.css';
+@import './design-system/motion.css';
+@import './design-system/responsive.css';

@@ -1,0 +1,48 @@
+/*
+ * ESSENZIAT design token contract.
+ *
+ * Applications import this file and override any value under their own :root.
+ * Only the custom property names are shared; palettes stay brand-local.
+ */
+:root {
+  --es-surface-base: #070b14;
+  --es-surface-raised: #0d1421;
+  --es-surface-overlay: #131c2c;
+  --es-border-subtle: rgba(148, 163, 184, 0.18);
+  --es-border-strong: rgba(148, 163, 184, 0.38);
+  --es-text-primary: #f1f5f9;
+  --es-text-secondary: #b6c2d4;
+  --es-text-muted: #7c8ba1;
+  --es-accent: #22d3ee;
+  --es-accent-strong: #0891b2;
+  --es-positive: #34d399;
+  --es-warning: #fbbf24;
+  --es-critical: #fb7185;
+  --es-info: #60a5fa;
+
+  --es-space-2xs: 2px;
+  --es-space-xs: 4px;
+  --es-space-sm: 8px;
+  --es-space-md: 12px;
+  --es-space-lg: 16px;
+  --es-space-xl: 24px;
+  --es-space-2xl: 32px;
+
+  --es-radius-sm: 6px;
+  --es-radius-md: 10px;
+  --es-radius-lg: 16px;
+  --es-radius-pill: 999px;
+
+  --es-font-sans: 'Inter var', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --es-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+  --es-font-size-xs: 11px;
+  --es-font-size-sm: 12px;
+  --es-font-size-md: 14px;
+  --es-font-size-lg: 18px;
+  --es-font-size-xl: 24px;
+
+  --es-motion-fast: 120ms;
+  --es-motion-base: 200ms;
+  --es-motion-slow: 320ms;
+  --es-motion-easing: cubic-bezier(0.22, 1, 0.36, 1);
+}

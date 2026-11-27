@@ -1,0 +1,544 @@
+{
+  "version": 1,
+  "generatedFor": "ESSENZIAT DIGITAL engineering ecosystem",
+  "sharedServices": {
+    "identity": {
+      "id": "platform-identity",
+      "path": "platform/identity"
+    },
+    "gateway": {
+      "id": "platform-api-gateway",
+      "path": "platform/api-gateway"
+    },
+    "integration": {
+      "id": "platform-integration",
+      "path": "platform/integration"
+    },
+    "events": {
+      "id": "platform-event-system",
+      "path": "platform/event-system"
+    }
+  },
+  "applications": [
+    {
+      "id": "team-management",
+      "name": "Branchwork Team Management",
+      "version": "0.1.0",
+      "workspace": "applications/team-management",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "cloudflare-worker",
+      "auth": {
+        "mode": "none-public-forms",
+        "requiresOrganization": false
+      },
+      "database": {
+        "engine": "none",
+        "binding": null,
+        "ownedTables": [],
+        "scope": "team-management"
+      },
+      "capabilities": [
+        "team.leads.capture",
+        "team.demo.request",
+        "team.content.read"
+      ],
+      "consumes": [],
+      "publishes": [
+        "team.lead.captured"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Public marketing/portal Worker. Form posts are validated and acknowledged; nothing is persisted yet, so no cross-application data flows exist.",
+      "namespace": "team"
+    },
+    {
+      "id": "infrastructure-os",
+      "name": "ESSENZIAT Construction & Infrastructure OS",
+      "version": "0.1.0",
+      "workspace": "applications/infrastructure-os",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "pglite",
+        "postgresCompatible": true,
+        "binding": "DATABASE_URL",
+        "ownedTables": [
+          "projects",
+          "engineering_*",
+          "commercial_*",
+          "procurement_*",
+          "quality_*",
+          "safety_*",
+          "meetings",
+          "documents",
+          "users",
+          "roles",
+          "permissions"
+        ],
+        "scope": "infrastructure-os"
+      },
+      "capabilities": [
+        "infrastructure.projects.read",
+        "infrastructure.procurement.read",
+        "infrastructure.vendors.read",
+        "infrastructure.finance.read",
+        "infrastructure.model.read"
+      ],
+      "consumes": [
+        "workforce.employees.read",
+        "inventory.products.read"
+      ],
+      "publishes": [
+        "infrastructure.project.created",
+        "infrastructure.purchase_order.issued"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "PGlite by default with a PostgreSQL driver path. No outbound integration calls are implemented yet; capabilities describe what the API can serve.",
+      "namespace": "infrastructure"
+    },
+    {
+      "id": "shopping-web",
+      "name": "PRORETAIL Shopping Web",
+      "version": "1.0.0",
+      "workspace": "applications/shopping-web",
+      "apiBasePath": null,
+      "healthPath": null,
+      "runtime": "vite-spa",
+      "auth": {
+        "mode": "none-storefront",
+        "requiresOrganization": false
+      },
+      "database": {
+        "engine": "none",
+        "binding": null,
+        "ownedTables": [],
+        "scope": "shopping-web"
+      },
+      "capabilities": [],
+      "consumes": [],
+      "publishes": [],
+      "integrationStatus": "local-only",
+      "notes": "Static storefront and 3D showroom with no backend, so it serves no integration capability. Orders and cart are not implemented server-side.",
+      "namespace": "shopping"
+    },
+    {
+      "id": "school-management",
+      "name": "ESSENZIAT School OS",
+      "version": "1.0.0",
+      "workspace": "applications/school-management",
+      "apiBasePath": "/api/v1",
+      "healthPath": "/api/v1/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "pglite",
+        "binding": "DATABASE_URL",
+        "ownedTables": [
+          "students",
+          "guardians",
+          "staff",
+          "classes",
+          "attendance",
+          "exams",
+          "fees",
+          "invoices",
+          "payments",
+          "payroll_runs",
+          "roles",
+          "user_roles",
+          "organizations",
+          "campuses"
+        ],
+        "scope": "school-management"
+      },
+      "capabilities": [
+        "school.students.read",
+        "school.attendance.read",
+        "school.fees.read",
+        "school.staff.read"
+      ],
+      "consumes": [
+        "workforce.employees.read",
+        "revenue.payments.read"
+      ],
+      "publishes": [
+        "school.fee.paid",
+        "school.student.enrolled"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Tenant-scoped RLS migrations exist; outbound integration calls are not implemented.",
+      "namespace": "school"
+    },
+    {
+      "id": "luxury-hotel",
+      "name": "Aurelle Luxury Hotel Management",
+      "version": "0.1.0",
+      "workspace": "applications/luxury-hotel",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "cloudflare-worker",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": false
+      },
+      "database": {
+        "engine": "cloudflare-d1",
+        "binding": "DB",
+        "ownedTables": [
+          "guests",
+          "rooms",
+          "reservations",
+          "venues",
+          "experiences",
+          "invoices",
+          "maintenance_tickets",
+          "housekeeping_tasks",
+          "staff"
+        ],
+        "scope": "luxury-hotel"
+      },
+      "capabilities": [
+        "hotel.reservations.read",
+        "hotel.guests.read",
+        "hotel.rooms.read",
+        "hotel.dining.read"
+      ],
+      "consumes": [
+        "revenue.invoices.read",
+        "inventory.products.read"
+      ],
+      "publishes": [
+        "hotel.reservation.confirmed"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "D1-backed Worker that also serves the guest-facing site. Integration capabilities are read contracts only.",
+      "namespace": "hotel"
+    },
+    {
+      "id": "gym-management",
+      "name": "ESSENZIAT GYM OS",
+      "version": "1.0.0",
+      "workspace": "applications/gym-management",
+      "apiBasePath": "/api/v1",
+      "healthPath": "/api/v1/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "pglite",
+        "binding": "DATABASE_URL",
+        "ownedTables": [
+          "organizations",
+          "branches",
+          "members",
+          "memberships",
+          "plans",
+          "subscriptions",
+          "invoices",
+          "payments",
+          "attendance",
+          "classes",
+          "workouts",
+          "leads",
+          "staff",
+          "users",
+          "roles",
+          "user_roles"
+        ],
+        "scope": "gym-management"
+      },
+      "capabilities": [
+        "gym.members.read",
+        "gym.memberships.read",
+        "gym.attendance.read",
+        "gym.staff.read"
+      ],
+      "consumes": [
+        "revenue.customers.read",
+        "workforce.employees.read"
+      ],
+      "publishes": [
+        "gym.member.enrolled",
+        "gym.invoice.issued"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Platform + branch scoping with support-access grants. Identity headers are accepted only in development from a loopback peer; production refuses header identity and fails closed until a real session verifier is added.",
+      "namespace": "gym"
+    },
+    {
+      "id": "restaurant-management",
+      "name": "ESSENZIAT RESTAURANT OS",
+      "version": "0.1.0",
+      "workspace": "applications/restaurant-management",
+      "apiBasePath": "/api/v1",
+      "healthPath": "/api/v1/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "postgresql",
+        "binding": "ESENZIAT_DATABASE_URL",
+        "ownedTables": [
+          "platform_tenants",
+          "organizations",
+          "branches",
+          "users",
+          "tables",
+          "purchasing",
+          "taxes",
+          "orders",
+          "menus",
+          "recipes",
+          "inventory_items",
+          "suppliers",
+          "staff",
+          "shifts",
+          "expenses",
+          "loyalty"
+        ],
+        "scope": "restaurant-management"
+      },
+      "capabilities": [
+        "restaurant.orders.read",
+        "restaurant.menu.read",
+        "restaurant.inventory.read",
+        "restaurant.pos.operate"
+      ],
+      "consumes": [
+        "inventory.stock.read",
+        "revenue.customers.read"
+      ],
+      "publishes": [
+        "restaurant.order.closed"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Kysely + PostgreSQL with a bundled local PostgreSQL server in development. Production authentication is not implemented: the config module refuses development defaults in production, but the application is not production-ready.",
+      "namespace": "restaurant"
+    },
+    {
+      "id": "event-venue-management",
+      "name": "ESSENZIAT Event & Venue Management OS",
+      "version": "1.0.0",
+      "workspace": "applications/event-venue-management",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "session-cookie",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "postgresql",
+        "binding": "DATABASE_URL",
+        "ownedTables": [
+          "organizations",
+          "memberships",
+          "users",
+          "clients",
+          "venues",
+          "events",
+          "bookings",
+          "vendors",
+          "invoices",
+          "payments",
+          "expenses",
+          "tasks",
+          "schedules",
+          "documents",
+          "notifications"
+        ],
+        "scope": "event-venue-management"
+      },
+      "capabilities": [
+        "events.bookings.read",
+        "events.venues.read",
+        "events.clients.read",
+        "events.finance.read",
+        "events.vendors.read"
+      ],
+      "consumes": [
+        "revenue.invoices.read",
+        "inventory.products.read"
+      ],
+      "publishes": [
+        "event.booking.confirmed",
+        "event.invoice.issued"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Prisma schema + session-cookie auth with organization membership validation.",
+      "namespace": "event"
+    },
+    {
+      "id": "inventory-management",
+      "name": "ESSENZIAT Retail & Inventory OS",
+      "version": "1.0.0",
+      "workspace": "applications/inventory-management",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "bearer-session",
+        "requiresOrganization": false
+      },
+      "database": {
+        "engine": "sqlite",
+        "binding": "NEXUS_DB_PATH",
+        "ownedTables": [
+          "products",
+          "product_variants",
+          "categories",
+          "suppliers",
+          "warehouses",
+          "batches",
+          "movements",
+          "purchases",
+          "purchase_items",
+          "sales",
+          "sale_items",
+          "customers",
+          "customer_invoices",
+          "customer_payments",
+          "returns",
+          "return_items",
+          "debit_notes",
+          "expenses",
+          "users",
+          "user_sessions",
+          "integration_events",
+          "shared_notifications"
+        ],
+        "scope": "inventory-management"
+      },
+      "capabilities": [
+        "inventory.products.read",
+        "inventory.stock.read",
+        "inventory.suppliers.read",
+        "inventory.warehouses.read",
+        "inventory.purchases.read"
+      ],
+      "consumes": [
+        "revenue.customers.read"
+      ],
+      "publishes": [
+        "inventory.stock.depleted",
+        "inventory.purchase_order.created"
+      ],
+      "integrationStatus": "partial",
+      "notes": "SQLite (node:sqlite) with an in-app integration_events table used for local cross-module event logging. No authenticated inbound API for other applications yet.",
+      "namespace": "inventory"
+    },
+    {
+      "id": "revenue-crm",
+      "name": "ESSENZIAT Revenue OS / CRM",
+      "version": "0.1.0",
+      "workspace": "applications/revenue-crm",
+      "apiBasePath": "/api",
+      "healthPath": "/api/health",
+      "runtime": "cloudflare-worker",
+      "auth": {
+        "mode": "freebuff-oidc",
+        "requiresOrganization": false
+      },
+      "database": {
+        "engine": "cloudflare-d1",
+        "binding": "DB",
+        "ownedTables": [
+          "leads",
+          "contacts",
+          "companies",
+          "deals",
+          "tasks",
+          "activities",
+          "invoices",
+          "invoice_items",
+          "payments",
+          "quotations",
+          "sales_orders",
+          "files"
+        ],
+        "scope": "revenue-crm"
+      },
+      "capabilities": [
+        "revenue.customers.read",
+        "revenue.companies.read",
+        "revenue.contacts.read",
+        "revenue.deals.read",
+        "revenue.invoices.read",
+        "revenue.payments.read"
+      ],
+      "consumes": [
+        "inventory.products.read",
+        "hotel.guests.read"
+      ],
+      "publishes": [
+        "revenue.invoice.issued",
+        "revenue.deal.won"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "Tenant isolation is enforced with owner_sub scoping on every query. Sign in with Freebuff when configured; otherwise the API rejects unauthenticated requests.",
+      "namespace": "revenue"
+    },
+    {
+      "id": "workforce-hrm-pm",
+      "name": "ESSENZIAT Workforce OS (HRM + PM)",
+      "version": "1.0.0",
+      "workspace": "applications/workforce-hrm-pm",
+      "apiBasePath": "/api/v1",
+      "healthPath": "/api/v1/health",
+      "runtime": "node-express",
+      "auth": {
+        "mode": "bearer-jwt",
+        "requiresOrganization": true
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "json-file",
+        "binding": "DATABASE_URL",
+        "ownedTables": [
+          "organizations",
+          "users",
+          "departments",
+          "employees",
+          "attendance",
+          "leaves",
+          "payroll_runs",
+          "projects",
+          "tasks",
+          "time_entries",
+          "job_openings",
+          "candidates",
+          "activity_log"
+        ],
+        "scope": "workforce-hrm-pm"
+      },
+      "capabilities": [
+        "workforce.employees.read",
+        "workforce.departments.read",
+        "workforce.projects.read",
+        "workforce.timesheets.read"
+      ],
+      "consumes": [],
+      "publishes": [
+        "workforce.employee.created",
+        "workforce.payroll.processed"
+      ],
+      "integrationStatus": "local-only",
+      "notes": "PostgreSQL when DATABASE_URL is set, otherwise a durable JSON file store. The JSON store mode is single-writer and intended for development only.",
+      "namespace": "workforce"
+    }
+  ]
+}

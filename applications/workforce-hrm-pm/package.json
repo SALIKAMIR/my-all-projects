@@ -1,0 +1,28 @@
+{
+  "name": "essenziat-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Production-Grade Unified HRM + Project Management SaaS Platform",
+  "workspaces": [
+    "backend", "frontend", "shared"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspaces",
+    "build": "npm run build --workspaces",
+    "test": "npm run test --workspace=@essenziat/workforce-server",
+    "lint": "npm run lint --workspaces"
+  },
+  "keywords": [
+    "saas",
+    "hrm",
+    "project-management",
+    "enterprise",
+    "multi-tenant"
+  ],
+  "author": "Essenziat Workspace Team",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@types/supertest": "^7.2.1",
+    "supertest": "^7.3.2"
+  }
+}

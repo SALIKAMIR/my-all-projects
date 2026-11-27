@@ -1,0 +1,34 @@
+{
+  "schemaVersion": 1,
+  "workspaceRoot": ".",
+  "description": "Permanent identity map. Each project keeps a stable id, its real local directory, and the category that decides how it is synchronised. Ids never change; page/Cloud project entries and repository names are derived from them.",
+  "projects": [
+    { "id": "team-management", "kind": "application", "path": "applications/team-management", "runtime": "cloudflare-worker", "database": "none", "repository": "workspace" },
+    { "id": "infrastructure-os", "kind": "application", "path": "applications/infrastructure-os", "runtime": "node-express", "database": "pglite", "repository": "workspace" },
+    { "id": "shopping-web", "kind": "application", "path": "applications/shopping-web", "runtime": "static-spa", "database": "none", "repository": "workspace" },
+    { "id": "school-management", "kind": "application", "path": "applications/school-management", "runtime": "node-express", "database": "postgresql", "repository": "own" },
+    { "id": "luxury-hotel", "kind": "application", "path": "applications/luxury-hotel", "runtime": "cloudflare-worker", "database": "cloudflare-d1", "repository": "workspace" },
+    { "id": "gym-management", "kind": "application", "path": "applications/gym-management", "runtime": "node-express+electron", "database": "postgresql", "repository": "own" },
+    { "id": "restaurant-management", "kind": "application", "path": "applications/restaurant-management", "runtime": "node-express", "database": "postgresql", "repository": "workspace" },
+    { "id": "event-venue-management", "kind": "application", "path": "applications/event-venue-management", "runtime": "node-express", "database": "postgresql-prisma", "repository": "workspace" },
+    { "id": "inventory-management", "kind": "application", "path": "applications/inventory-management", "runtime": "node-http", "database": "sqlite", "repository": "workspace" },
+    { "id": "revenue-crm", "kind": "application", "path": "applications/revenue-crm", "runtime": "cloudflare-worker", "database": "cloudflare-d1", "repository": "workspace" },
+    { "id": "workforce-hrm-pm", "kind": "application", "path": "applications/workforce-hrm-pm", "runtime": "node-express", "database": "postgresql", "repository": "workspace" },
+    { "id": "shared-packages", "kind": "shared", "path": "shared/packages", "repository": "workspace" },
+    { "id": "shared-ui", "kind": "shared", "path": "shared/ui", "repository": "workspace" },
+    { "id": "platform-services", "kind": "platform", "path": "platform", "repository": "workspace" },
+    { "id": "infrastructure", "kind": "infrastructure", "path": "infrastructure", "repository": "workspace" },
+    { "id": "tooling", "kind": "tooling", "path": "tooling", "repository": "workspace" },
+    { "id": "documentation", "kind": "documentation", "path": "docs", "repository": "workspace" }
+  ],
+  "repositories": {
+    "workspace": {
+      "root": ".",
+      "note": "One repository for the ecosystem so a shared-package change and every consuming application travel in the same history."
+    },
+    "own": {
+      "root": "<project>",
+      "note": "These applications already had their own git repository and remote before the restructuring; they keep it and are excluded from the workspace repository rather than being converted to submodules."
+    }
+  }
+}

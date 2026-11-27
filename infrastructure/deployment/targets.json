@@ -1,0 +1,34 @@
+{
+  "$comment": "Deployment capability per application. Derived from each application's runtime configuration (wrangler.jsonc / deploy.json / Node entrypoint). No application was deployed as part of this phase.",
+  "targets": {
+    "cloudflare-worker": {
+      "applications": ["team-management", "luxury-hotel", "revenue-crm"],
+      "requires": ["wrangler configuration", "assets directory", "D1 binding where declared"],
+      "manifests": {
+        "team-management": "applications/team-management/wrangler.jsonc",
+        "luxury-hotel": "applications/luxury-hotel/{wrangler.jsonc,deploy.json}",
+        "revenue-crm": "applications/revenue-crm/wrangler.jsonc"
+      },
+      "notes": "luxury-hotel builds through @cloudflare/vite-plugin, so its Worker entry is bundled from backend/src/worker/index.ts. revenue-crm and team-management bundle their Worker with vite as well."
+    },
+    "node-express": {
+      "applications": [
+        "infrastructure-os",
+        "school-management",
+        "gym-management",
+        "restaurant-management",
+        "event-venue-management",
+        "inventory-management",
+        "workforce-hrm-pm"
+      ],
+      "requires": ["Node 22+ runtime", "process supervision", "database reachable from the host"],
+      "notes": "These applications cannot be deployed to Cloudflare Workers: they use node:sqlite, node:crypto, PGlite, PostgreSQL drivers or a filesystem. They need a Node host (or container) with their database alongside."
+    },
+    "static": {
+      "applications": ["shopping-web"],
+      "requires": ["static file host"],
+      "notes": "Browser-only storefront with no backend or database."
+    }
+  },
+  "notDeployedInThisPhase": true
+}

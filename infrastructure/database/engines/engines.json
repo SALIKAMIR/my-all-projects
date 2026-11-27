@@ -1,0 +1,60 @@
+{
+  "$comment": "Engine inventory derived from platform/integration/registry.json and verified against each application's schema/migration artefacts. Validated by tooling/validation/validate-databases.mjs.",
+  "engines": {
+    "sqlite": {
+      "driver": "node:sqlite (DatabaseSync)",
+      "applications": ["inventory-management"],
+      "schemaSource": "applications/inventory-management/database/schemas/001_core.sql",
+      "runtimeFile": "applications/inventory-management/data/nexus.db",
+      "postgresCompatible": false,
+      "notes": "Single-file SQLite with WAL. 73 tables / 81 indexes verified against the live runtime database. Migrating to PostgreSQL would require rewriting AUTOINCREMENT keys, datetime('now') defaults and SQLite-specific UPDATE ... FROM usage in the repository layer."
+    },
+    "pglite": {
+      "driver": "@electric-sql/pglite",
+      "applications": ["infrastructure-os"],
+      "schemaSource": "applications/infrastructure-os/database/migrations",
+      "runtimeFiles": ["applications/infrastructure-os/.data/pglite"],
+      "postgresCompatible": true,
+      "notes": "PGlite is PostgreSQL compiled to WASM, so the SQL and driver abstraction are PostgreSQL-shaped. A real PostgreSQL server can be used by pointing DATABASE_URL at it; the local PGlite data directory is development state, not source data."
+    },
+    "postgresql": {
+      "driver": "pg / Kysely / Prisma (per application)",
+      "applications": [
+        "school-management",
+        "gym-management",
+        "restaurant-management",
+        "event-venue-management",
+        "workforce-hrm-pm"
+      ],
+      "migrationLayouts": {
+        "school-management": "applications/school-management/database/migrations",
+        "gym-management": "applications/gym-management/database/migrations",
+        "restaurant-management": "applications/restaurant-management/database/migrations",
+        "event-venue-management": "applications/event-venue-management/database/prisma",
+        "workforce-hrm-pm": "applications/workforce-hrm-pm/database/migrations"
+      },
+      "postgresCompatible": true,
+      "notes": "Each application has its own database and its own migration history. gym-management and school-management additionally support a PGlite development fallback."
+    },
+    "cloudflare-d1": {
+      "driver": "Cloudflare D1 (SQLite semantics)",
+      "applications": ["luxury-hotel", "revenue-crm"],
+      "bindings": { "luxury-hotel": "DB", "revenue-crm": "DB" },
+      "migrationLayouts": {
+        "luxury-hotel": "applications/luxury-hotel/database/migrations",
+        "revenue-crm": "applications/revenue-crm/database/migrations"
+      },
+      "postgresCompatible": false,
+      "notes": "D1 is bound to a Worker, so the database cannot be reached over a network at all. Local development state lives in each application's .wrangler/ directory and is preserved."
+    },
+    "none": {
+      "applications": ["team-management", "shopping-web"],
+      "notes": "No persistence layer. team-management validates and acknowledges public forms without storing them; shopping-web is a browser-only storefront. Neither has business records to own."
+    }
+  },
+  "sharedEntityPolicy": {
+    "users": "Applications that need employee identity read it from workforce-hrm-pm over an authenticated API. Local `users` tables remain authoritative for that application's own login records.",
+    "organizations": "Each application has its own organization/tenant table. There is no shared organization table: collapsing them would force every application to share a migration history it does not have.",
+    "customersAndGuests": "CRM contacts, hotel guests, school guardians, gym members and event clients describe different business relationships. They are never merged into one table; a shared identity reference is added only when a real cross-application flow is implemented."
+  }
+}

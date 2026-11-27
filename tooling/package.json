@@ -1,0 +1,31 @@
+{
+  "name": "@essenziat/tooling",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Cross-project tooling for the ESSENZIAT DIGITAL engineering ecosystem.",
+  "scripts": {
+    "inventory": "node scripts/inventory.mjs",
+    "validate": "node validation/validate-all.mjs",
+    "validate:imports": "node validation/validate-imports.mjs",
+    "validate:manifests": "node validation/validate-manifests.mjs",
+    "validate:registry": "node validation/validate-registry.mjs",
+    "analyze:deps": "node dependency-management/analyze-dependencies.mjs",
+    "typecheck:shared": "tsc -p tsconfig.shared.json --noEmit",
+    "export:list": "node project-export/export.mjs --list",
+    "export:app": "node project-export/export.mjs",
+    "sync": "node sync/agent.mjs start",
+    "sync:apply": "node sync/agent.mjs start --apply",
+    "sync:status": "node sync/agent.mjs status",
+    "sync:once": "node sync/agent.mjs once --apply",
+    "sync:test": "node sync/test-sync.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  },
+  "dependencies": {
+    "zod": "^3.24.1"
+  }
+}
