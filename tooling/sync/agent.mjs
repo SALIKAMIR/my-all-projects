@@ -322,20 +322,12 @@ function status() {
       process.kill(agent.pid, 0);
       agentRunning = true;
     } catch (error) {
-      // EPERM means the process exists but we lack permission to signal it
-      // (e.g. an elevated task started by Task Scheduler while status runs
-      // non-elevated). Treat that as running, not dead.
+      // An elevated process (e.g. started by Task Scheduler) cannot be
+      // signalled from a non-elevated shell: that throws EPERM, not ESRCH.
+      // Treat a permission error as "running"; only a missing process is dead.
       const code = error && error.code;
       const message = String((error && error.message) || '');
-      agentRunning = code === 'EPERM' || /operation not permitted|access is denied/i.test(message);
-      if (!agentRunning) {
-        // Double-check via a process listing when signalling is not allowed.
-        try {
-          process.kill(agent.pid, 0);
-        } catch {
-          agentRunning = false;
-        }
-      }
+      agentRunning = code === 'EPERM' || /operation not permitted|access is denied|eperm/i.test(message);
     }
   }
 
