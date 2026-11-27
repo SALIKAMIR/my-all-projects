@@ -138,7 +138,29 @@ registered but invisible to the public catalogue.
 `productCount` is a derived fact for tooling and reports. No public page renders it as a claim
 about the company.
 
-## 8. Known limits
+## 8. Products owned by another repository
+
+`gym-management` and `school-management` live in their own git repositories and their
+directories are gitignored here, so a fresh clone contains no source to discover. The builder
+carries such a product forward from the committed registry when **all** of these hold:
+
+- the workspace directory does not exist in this checkout,
+- `ownership.repository` is `own`,
+- the product id is not otherwise discovered.
+
+A local checkout that does have the source always wins, because the manifest is read first and
+the id is already present. `--check` therefore passes identically on a full workspace and on a
+clean clone; the difference is reported, not hidden:
+
+```
+[products] 11 products registered, generated artefacts are current
+  external (source in a separate repository, not in this checkout): gym-management, school-management
+```
+
+A product marked `workspace` whose directory is missing still fails: that source is supposed to
+be here.
+
+## 9. Known limits
 
 - No JSON Schema *runtime* validator is installed; `build.mjs` enforces the same rules in
   dependency-free code so discovery works before `npm install`. The schema file exists for
