@@ -260,20 +260,21 @@ git status -sb         # ## main...origin/main
 In Freebuff: **Settings → Connections → GitHub**, install the app for that repository, then open
 a Cloud chat with *Select GitHub repository* → the repository → `main`.
 
-Daily use:
+Daily use (the logon task already covers the first line):
 
 ```bash
-# watch and publish automatically (leave the terminal open, or register the logon task in §5)
-node tooling/sync/agent.mjs start --apply
-
-# one cycle, e.g. from a script or before shutting down
-node tooling/sync/agent.mjs once --apply
-
-# what is the state right now
+# already running at logon as task "Essenziat Sync" (apply mode, every 5s)
 node tooling/sync/agent.mjs status
 
-# stop a running agent
+# one cycle on demand, e.g. from a script or before shutting down
+node tooling/sync/agent.mjs once --apply
+
+# start/stop the loop manually (writes a stop sentinel; the loop exits after the current cycle)
+node tooling/sync/agent.mjs start --apply
 node tooling/sync/agent.mjs stop
+
+# bring the logon task back if it was disabled
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:/Users/musar/OneDrive/Desktop/my all projects/tooling/sync/register-sync.ps1"
 ```
 
 Without `--apply` the agent only observes and records; it never commits or pushes.
