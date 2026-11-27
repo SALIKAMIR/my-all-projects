@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "revenue-crm",
+  "slug": "revenue-os-crm",
+  "name": "ESSENZIAT Revenue OS / CRM",
+  "tagline": "Pipeline, contacts and invoicing with per-tenant isolation.",
+  "description": "A revenue platform covering leads, contacts, companies, deals, tasks and activities, quotations, sales orders, invoices, payments and file attachments. Runs on Cloudflare Workers with D1, and scopes every query to the authenticated subject so tenants never share rows.",
+  "category": "Revenue",
+  "industries": ["Professional services", "Sales"],
+  "brand": { "accent": "#60a5fa" },
+  "version": "0.1.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/revenue-crm/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["cloudflare-workers", "cloudflare-d1"] }
+}

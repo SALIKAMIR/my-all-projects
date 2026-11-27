@@ -16,6 +16,8 @@ const steps = [
   { name: 'manifests', command: process.execPath, args: [join(TOOLING_DIR, 'validate-manifests.mjs')] },
   // Invoked through node with the CLI's JS entry so this works in PowerShell and bash alike.
   { name: 'registry', command: process.execPath, args: [join(TOOLING_DIR, '..', 'node_modules', 'tsx', 'dist', 'cli.mjs'), join(TOOLING_DIR, 'validate-registry.mjs')] },
+  // Product manifests are the discovery source; generated artefacts must match them.
+  { name: 'products', command: process.execPath, args: [join(TOOLING_DIR, '..', '..', 'platform', 'products', 'build.mjs'), '--check'] },
   { name: 'environment', command: process.execPath, args: [join(TOOLING_DIR, 'validate-env.mjs')] },
   {
     name: 'typecheck:shared',

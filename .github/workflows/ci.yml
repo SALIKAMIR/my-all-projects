@@ -1,0 +1,63 @@
+name: ecosystem-ci
+
+# Verification only. Nothing in this workflow deploys, promotes or publishes an
+# environment; deployment stays a separate, explicitly authorised step.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ecosystem:
+    name: Ecosystem integrity
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install tooling
+        working-directory: tooling
+        run: npm install --no-audit --no-fund
+      - name: Validate ecosystem
+        working-directory: tooling
+        run: node validation/validate-all.mjs
+      - name: Product registry must be current
+        run: node platform/products/build.mjs --check
+
+  products:
+    name: Build ${{ matrix.product }}
+    runs-on: ubuntu-latest
+    needs: ecosystem
+    strategy:
+      fail-fast: false
+      matrix:
+        product:
+          - team-management
+          - infrastructure-os
+          - shopping-web
+          - luxury-hotel
+          - restaurant-management
+          - event-venue-management
+          - inventory-management
+          - revenue-crm
+          - workforce-hrm-pm
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install dependencies
+        working-directory: applications/${{ matrix.product }}
+        run: |
+          if [ -f package-lock.json ]; then npm ci --no-audit --no-fund; else npm install --no-package-lock --no-audit --no-fund; fi
+      - name: Typecheck
+        working-directory: applications/${{ matrix.product }}
+        run: npm run typecheck --if-present
+      - name: Build
+        working-directory: applications/${{ matrix.product }}
+        run: npm run build --if-present

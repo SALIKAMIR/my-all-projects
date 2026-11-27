@@ -10,7 +10,12 @@ application remains its own system. What is shared is engineering: types, contra
 authentication interfaces, logging, validation, database utilities, the integration
 registry and the tooling that validates all of it.
 
-## The eleven applications
+## The applications
+
+The list below is a reading aid, not the source of truth. Product identity, category, lifecycle
+and public visibility live in `applications/<product>/essenziat.product.json`; the registry,
+public catalogue and showcase data are generated from those manifests. The ecosystem is
+designed to grow without editing this table, the website or any fixed count.
 
 | # | Application | Directory | Runtime | Database |
 | --- | --- | --- | --- | --- |
@@ -229,7 +234,7 @@ pre-existing repositories and are deliberately excluded from the workspace histo
 it imports (transitively), rewrites `file:` references to the bundle layout, strips build
 output, runtime caches, secrets and runtime databases, and writes `INSTALL.md` and
 `EXPORT-MANIFEST.json`. The result is a directory that can be zipped and extracted anywhere
-without the other ten applications. No archives are produced in this phase.
+without the other products. No archives are produced in this phase.
 
 ## Where to read more
 
@@ -239,3 +244,16 @@ without the other ten applications. No archives are produced in this phase.
 - `docs/integrations/INTEGRATION_REGISTRY.md` — capabilities and real integration status
 - `docs/security/SECURITY_AUDIT.md` — fixes applied, gaps remaining
 - `docs/decisions/ARCHITECTURE_DECISIONS.md` — why the structure is what it is
+
+Phase 01 (architecture, readiness, security baseline, registry, CI/CD, website plan):
+
+- `docs/phase-01/ECOSYSTEM-ARCHITECTURE.md` — the five dimensions and what is actually implemented
+- `docs/phase-01/APPLICATION-READINESS-MATRIX.md` — per-product verification evidence
+- `docs/phase-01/SECURITY-BASELINE.md` — findings, severity, rotation guidance
+- `docs/phase-01/REPOSITORY-OWNERSHIP.md` — repositories, branches, recovery, the two nested repos
+- `docs/phase-01/PRODUCT-REGISTRY-SPECIFICATION.md` — manifest schema and discovery rules
+- `docs/phase-01/PLATFORM-CORE-ROADMAP.md`, `docs/phase-01/INTEGRATION-ROADMAP.md`
+- `docs/phase-01/CI-CD-ARCHITECTURE.md` — what runs today and what a deployment would require
+- `docs/phase-01/WEBSITE-ARCHITECTURE.md`, `docs/phase-01/WEBSITE-DESIGN-DIRECTION.md`
+- `docs/phase-01/ENGINEERING-DECISIONS.md` — ADR-015 … ADR-020
+- `docs/phase-01/PHASE-01-EXECUTION-REPORT.md` — the full report

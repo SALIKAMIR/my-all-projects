@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "event-venue-management",
+  "slug": "event-venue-os",
+  "name": "ESSENZIAT Event & Venue Management OS",
+  "tagline": "Bookings, venues, vendors and event finances end to end.",
+  "description": "An event and venue platform covering clients, venues, events and bookings, vendors, invoices, payments and expenses, tasks and schedules, documents and notifications. Prisma over PostgreSQL with session-cookie authentication and organization membership checks on every request.",
+  "category": "Operations",
+  "industries": ["Events", "Hospitality"],
+  "brand": { "accent": "#a78bfa" },
+  "version": "1.0.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/event-venue-management/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["node-server", "postgresql"] }
+}

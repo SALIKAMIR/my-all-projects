@@ -8,6 +8,31 @@ console.log('--- Starting ESSENZIAT OS End-to-End Test Suite ---');
 migrate();
 console.log('✓ Database schema migrations validated');
 
+// Hermetic fixtures. The suite used to depend on rows from the live data file,
+// so it could only run against real data — and it writes while it runs.
+function ensureFixtures() {
+  if (!get('SELECT id FROM categories LIMIT 1')) {
+    run("INSERT INTO categories (name, color, icon) VALUES ('Test Category', '#7c5cff', 'box')");
+  }
+  if (!get('SELECT id FROM suppliers LIMIT 1')) {
+    run(
+      `INSERT INTO suppliers (name, contact_name, email, phone, address, pincode, state, gstin, notes)
+       VALUES ('Test Supplier', 'Test Contact', 'test@example.invalid', '0000000000', 'Test address', '000000', 'Test State', NULL, 'fixture')`,
+    );
+  }
+  if (!get('SELECT id FROM warehouses LIMIT 1')) {
+    run(
+      `INSERT INTO warehouses (name, code, address, city, state, pincode, gstin, contact_name, phone, email)
+       VALUES ('Test Warehouse', 'WH-TEST', 'Test address', 'Test City', 'Test State', '000000', NULL, 'Test Contact', '0000000000', 'test@example.invalid')`,
+    );
+  }
+  if (!get('SELECT id FROM company_profile LIMIT 1')) {
+    run("INSERT INTO company_profile (legal_name, trading_name, brand_name) VALUES ('Test Company', 'Test Trading', 'Test Brand')");
+  }
+}
+ensureFixtures();
+console.log('✓ Fixtures ready');
+
 // 2. Product and Variants test
 const testSku = 'TEST-VAR-101';
 run('DELETE FROM products WHERE sku = ?', testSku);

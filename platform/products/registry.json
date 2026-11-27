@@ -1,0 +1,1077 @@
+{
+  "schemaVersion": 1,
+  "generatedFrom": "applications/*/essenziat.product.json",
+  "note": "Generated file. Edit the per-application manifest and run node platform/products/build.mjs. Never edit this file or any website component to add a product.",
+  "productCount": 11,
+  "products": [
+    {
+      "id": "luxury-hotel",
+      "slug": "aurelle-luxury-hotel",
+      "name": "Aurelle Luxury Hotel Management",
+      "tagline": "Reservations, rooms, guests and guest-facing web in one Worker.",
+      "description": "A hotel management application built on Cloudflare Workers with D1 storage. It covers reservations, rooms, guests, venues, experiences, invoices, housekeeping, maintenance and staff, and also serves the guest-facing website from the same deployment.",
+      "category": "Hospitality",
+      "industries": [
+        "Hospitality",
+        "Travel"
+      ],
+      "brand": {
+        "accent": "#f472b6",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/luxury-hotel/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/luxury-hotel"
+      },
+      "runtime": {
+        "kind": "cloudflare-worker",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "@essenziat/hotel-app",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": null
+        }
+      },
+      "database": {
+        "engine": "cloudflare-d1",
+        "fallbackEngine": null,
+        "binding": "DB",
+        "scope": "luxury-hotel",
+        "ownedTables": [
+          "guests",
+          "rooms",
+          "reservations",
+          "venues",
+          "experiences",
+          "invoices",
+          "maintenance_tickets",
+          "housekeeping_tasks",
+          "staff"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "hotel.reservations.read",
+          "hotel.guests.read",
+          "hotel.rooms.read",
+          "hotel.dining.read"
+        ],
+        "consumes": [
+          "revenue.invoices.read",
+          "inventory.products.read"
+        ],
+        "publishes": [
+          "hotel.reservation.confirmed"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm install --prefix applications/luxury-hotel",
+        "build": "npm run build --prefix applications/luxury-hotel",
+        "typecheck": "npm run typecheck --prefix applications/luxury-hotel",
+        "test": null,
+        "dev": "npm run dev --prefix applications/luxury-hotel",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "cloudflare-workers",
+          "cloudflare-d1"
+        ]
+      },
+      "notes": "D1-backed Worker that also serves the guest-facing site. Integration capabilities are read contracts only."
+    },
+    {
+      "id": "team-management",
+      "slug": "branchwork-team-management",
+      "name": "Branchwork Team Management",
+      "tagline": "A public team portal that captures leads and demo requests.",
+      "description": "A Cloudflare Worker that serves the Branchwork marketing and team portal, validates lead and demo-request submissions server-side, and returns an acknowledgement. Nothing is persisted yet, so there is no cross-application data flow.",
+      "category": "Collaboration",
+      "industries": [
+        "Professional services"
+      ],
+      "brand": {
+        "accent": "#7c5cff",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/team-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/team-management"
+      },
+      "runtime": {
+        "kind": "cloudflare-worker",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "team-platform",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/index.ts"
+        }
+      },
+      "database": {
+        "engine": "none",
+        "fallbackEngine": null,
+        "binding": null,
+        "scope": "team-management",
+        "ownedTables": []
+      },
+      "capabilities": {
+        "provides": [
+          "team.leads.capture",
+          "team.demo.request",
+          "team.content.read"
+        ],
+        "consumes": [],
+        "publishes": [
+          "team.lead.captured"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm install --prefix applications/team-management",
+        "build": "npm run build --prefix applications/team-management",
+        "typecheck": "npm run typecheck --prefix applications/team-management",
+        "test": null,
+        "dev": "npm run dev --prefix applications/team-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "cloudflare-workers",
+          "static-assets"
+        ]
+      },
+      "notes": "Public marketing/portal Worker. Form posts are validated and acknowledged; nothing is persisted yet, so no cross-application data flows exist."
+    },
+    {
+      "id": "infrastructure-os",
+      "slug": "construction-infrastructure-os",
+      "name": "ESSENZIAT Construction & Infrastructure OS",
+      "tagline": "Project, procurement and site operations in one workspace.",
+      "description": "An operations platform for construction and infrastructure programmes: project delivery, engineering and commercial tracking, procurement, quality, safety, meetings and documents. Runs on PGlite by default with a PostgreSQL driver path, and authenticates with a session cookie scoped to an organization.",
+      "category": "Operations",
+      "industries": [
+        "Construction",
+        "Infrastructure"
+      ],
+      "brand": {
+        "accent": "#f59e0b",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/infrastructure-os/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/infrastructure-os"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "essenziat-construction-os",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": null
+        }
+      },
+      "database": {
+        "engine": "pglite",
+        "fallbackEngine": null,
+        "binding": "DATABASE_URL",
+        "scope": "infrastructure-os",
+        "ownedTables": [
+          "projects",
+          "engineering_*",
+          "commercial_*",
+          "procurement_*",
+          "quality_*",
+          "safety_*",
+          "meetings",
+          "documents",
+          "users",
+          "roles",
+          "permissions"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "infrastructure.projects.read",
+          "infrastructure.procurement.read",
+          "infrastructure.vendors.read",
+          "infrastructure.finance.read",
+          "infrastructure.model.read"
+        ],
+        "consumes": [
+          "workforce.employees.read",
+          "inventory.products.read"
+        ],
+        "publishes": [
+          "infrastructure.project.created",
+          "infrastructure.purchase_order.issued"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/infrastructure-os",
+        "build": "npm run build --prefix applications/infrastructure-os",
+        "typecheck": "npm run typecheck --prefix applications/infrastructure-os",
+        "test": "npm run test --prefix applications/infrastructure-os",
+        "dev": "npm run dev --prefix applications/infrastructure-os",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql"
+        ]
+      },
+      "notes": "PGlite by default with a PostgreSQL driver path. No outbound integration calls are implemented yet; capabilities describe what the API can serve."
+    },
+    {
+      "id": "event-venue-management",
+      "slug": "event-venue-os",
+      "name": "ESSENZIAT Event & Venue Management OS",
+      "tagline": "Bookings, venues, vendors and event finances end to end.",
+      "description": "An event and venue platform covering clients, venues, events and bookings, vendors, invoices, payments and expenses, tasks and schedules, documents and notifications. Prisma over PostgreSQL with session-cookie authentication and organization membership checks on every request.",
+      "category": "Operations",
+      "industries": [
+        "Events",
+        "Hospitality"
+      ],
+      "brand": {
+        "accent": "#a78bfa",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/event-venue-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/event-venue-management"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "essenziat-event-venue-management-os",
+        "entrypoints": {
+          "frontend": "frontend/index.html",
+          "backend": "backend/src/server.ts"
+        }
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": null,
+        "binding": "DATABASE_URL",
+        "scope": "event-venue-management",
+        "ownedTables": [
+          "organizations",
+          "memberships",
+          "users",
+          "clients",
+          "venues",
+          "events",
+          "bookings",
+          "vendors",
+          "invoices",
+          "payments",
+          "expenses",
+          "tasks",
+          "schedules",
+          "documents",
+          "notifications"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "events.bookings.read",
+          "events.venues.read",
+          "events.clients.read",
+          "events.finance.read",
+          "events.vendors.read"
+        ],
+        "consumes": [
+          "revenue.invoices.read",
+          "inventory.products.read"
+        ],
+        "publishes": [
+          "event.booking.confirmed",
+          "event.invoice.issued"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/event-venue-management",
+        "build": "npm run build --prefix applications/event-venue-management",
+        "typecheck": "npm run typecheck --prefix applications/event-venue-management",
+        "test": "npm run test --prefix applications/event-venue-management",
+        "dev": "npm run dev --prefix applications/event-venue-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql"
+        ]
+      },
+      "notes": "Prisma schema + session-cookie auth with organization membership validation."
+    },
+    {
+      "id": "gym-management",
+      "slug": "gym-os",
+      "name": "ESSENZIAT GYM OS",
+      "tagline": "Memberships, billing, attendance and branches for fitness clubs.",
+      "description": "A gym operations platform with platform and branch scoping, member and membership lifecycle, plans and subscriptions, invoices and payments, class attendance, workouts, leads and staff. Ships a web frontend and an Electron desktop shell; production identity verification is not implemented yet, so non-development deployments fail closed.",
+      "category": "Operations",
+      "industries": [
+        "Fitness",
+        "Wellness"
+      ],
+      "brand": {
+        "accent": "#ef4444",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/gym-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "own"
+      },
+      "source": {
+        "workspace": "applications/gym-management"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api/v1",
+        "healthPath": "/api/v1/health",
+        "packageName": "essenziat-gym-os",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/index.ts"
+        }
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "pglite",
+        "binding": "DATABASE_URL",
+        "scope": "gym-management",
+        "ownedTables": [
+          "organizations",
+          "branches",
+          "members",
+          "memberships",
+          "plans",
+          "subscriptions",
+          "invoices",
+          "payments",
+          "attendance",
+          "classes",
+          "workouts",
+          "leads",
+          "staff",
+          "users",
+          "roles",
+          "user_roles"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "gym.members.read",
+          "gym.memberships.read",
+          "gym.attendance.read",
+          "gym.staff.read"
+        ],
+        "consumes": [
+          "revenue.customers.read",
+          "workforce.employees.read"
+        ],
+        "publishes": [
+          "gym.member.enrolled",
+          "gym.invoice.issued"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": [
+          "security"
+        ]
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/gym-management",
+        "build": "npm run build --prefix applications/gym-management",
+        "typecheck": "npm run typecheck --prefix applications/gym-management",
+        "test": "npm run test --prefix applications/gym-management",
+        "dev": "npm run dev --prefix applications/gym-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql",
+          "electron-desktop"
+        ]
+      },
+      "notes": "Platform + branch scoping with support-access grants. Identity headers are accepted only in development from a loopback peer; production refuses header identity and fails closed until a real session verifier is added."
+    },
+    {
+      "id": "restaurant-management",
+      "slug": "restaurant-os",
+      "name": "ESSENZIAT RESTAURANT OS",
+      "tagline": "Point of sale, menus, stock, purchasing and shifts for restaurants.",
+      "description": "A restaurant operating system covering orders and point of sale, menus and recipes, inventory and suppliers, purchasing, taxes, tables, staff shifts, expenses and loyalty. Kysely over PostgreSQL with a bundled local PostgreSQL server for development; production authentication is not implemented.",
+      "category": "Operations",
+      "industries": [
+        "Food & beverage",
+        "Hospitality"
+      ],
+      "brand": {
+        "accent": "#fb923c",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/restaurant-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/restaurant-management"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api/v1",
+        "healthPath": "/api/v1/health",
+        "packageName": "essenziat-restaurant-os",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/server.ts"
+        }
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": null,
+        "binding": "ESENZIAT_DATABASE_URL",
+        "scope": "restaurant-management",
+        "ownedTables": [
+          "platform_tenants",
+          "organizations",
+          "branches",
+          "users",
+          "tables",
+          "purchasing",
+          "taxes",
+          "orders",
+          "menus",
+          "recipes",
+          "inventory_items",
+          "suppliers",
+          "staff",
+          "shifts",
+          "expenses",
+          "loyalty"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "restaurant.orders.read",
+          "restaurant.menu.read",
+          "restaurant.inventory.read",
+          "restaurant.pos.operate"
+        ],
+        "consumes": [
+          "inventory.stock.read",
+          "revenue.customers.read"
+        ],
+        "publishes": [
+          "restaurant.order.closed"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/restaurant-management",
+        "build": "npm run build --prefix applications/restaurant-management",
+        "typecheck": "npm run typecheck --prefix applications/restaurant-management",
+        "test": "npm run test --prefix applications/restaurant-management",
+        "dev": "npm run dev --prefix applications/restaurant-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql"
+        ]
+      },
+      "notes": "Kysely + PostgreSQL with a bundled local PostgreSQL server in development. Production authentication is not implemented: the config module refuses development defaults in production, but the application is not production-ready."
+    },
+    {
+      "id": "inventory-management",
+      "slug": "retail-inventory-os",
+      "name": "ESSENZIAT Retail & Inventory OS",
+      "tagline": "Stock, purchasing, sales and customer ledgers for retail.",
+      "description": "A retail and inventory system with products and variants, categories, suppliers, warehouses, batches and stock movements, purchases, sales, customers, invoices and payments, returns, debit notes and expenses. Uses node:sqlite with session tokens stored hashed; the frontend has no login screen yet, so the API must be paired with an out-of-band session.",
+      "category": "Commerce",
+      "industries": [
+        "Retail",
+        "Wholesale"
+      ],
+      "brand": {
+        "accent": "#34d399",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/inventory-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/inventory-management"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "essenziat-os",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/index.js"
+        }
+      },
+      "database": {
+        "engine": "sqlite",
+        "fallbackEngine": null,
+        "binding": "NEXUS_DB_PATH",
+        "scope": "inventory-management",
+        "ownedTables": [
+          "products",
+          "product_variants",
+          "categories",
+          "suppliers",
+          "warehouses",
+          "batches",
+          "movements",
+          "purchases",
+          "purchase_items",
+          "sales",
+          "sale_items",
+          "customers",
+          "customer_invoices",
+          "customer_payments",
+          "returns",
+          "return_items",
+          "debit_notes",
+          "expenses",
+          "users",
+          "user_sessions",
+          "integration_events",
+          "shared_notifications"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "inventory.products.read",
+          "inventory.stock.read",
+          "inventory.suppliers.read",
+          "inventory.warehouses.read",
+          "inventory.purchases.read"
+        ],
+        "consumes": [
+          "revenue.customers.read"
+        ],
+        "publishes": [
+          "inventory.stock.depleted",
+          "inventory.purchase_order.created"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": [
+          "integration"
+        ]
+      },
+      "integrationStatus": "partial",
+      "commands": {
+        "install": "npm ci --prefix applications/inventory-management",
+        "build": "npm run build --prefix applications/inventory-management",
+        "typecheck": null,
+        "test": "npm run test --prefix applications/inventory-management",
+        "dev": "npm run dev --prefix applications/inventory-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "sqlite"
+        ]
+      },
+      "notes": "SQLite (node:sqlite) with an in-app integration_events table used for local cross-module event logging. No authenticated inbound API for other applications yet."
+    },
+    {
+      "id": "revenue-crm",
+      "slug": "revenue-os-crm",
+      "name": "ESSENZIAT Revenue OS / CRM",
+      "tagline": "Pipeline, contacts and invoicing with per-tenant isolation.",
+      "description": "A revenue platform covering leads, contacts, companies, deals, tasks and activities, quotations, sales orders, invoices, payments and file attachments. Runs on Cloudflare Workers with D1, and scopes every query to the authenticated subject so tenants never share rows.",
+      "category": "Revenue",
+      "industries": [
+        "Professional services",
+        "Sales"
+      ],
+      "brand": {
+        "accent": "#60a5fa",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/revenue-crm/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/revenue-crm"
+      },
+      "runtime": {
+        "kind": "cloudflare-worker",
+        "apiBasePath": "/api",
+        "healthPath": "/api/health",
+        "packageName": "crm",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/index.ts"
+        }
+      },
+      "database": {
+        "engine": "cloudflare-d1",
+        "fallbackEngine": null,
+        "binding": "DB",
+        "scope": "revenue-crm",
+        "ownedTables": [
+          "leads",
+          "contacts",
+          "companies",
+          "deals",
+          "tasks",
+          "activities",
+          "invoices",
+          "invoice_items",
+          "payments",
+          "quotations",
+          "sales_orders",
+          "files"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "revenue.customers.read",
+          "revenue.companies.read",
+          "revenue.contacts.read",
+          "revenue.deals.read",
+          "revenue.invoices.read",
+          "revenue.payments.read"
+        ],
+        "consumes": [
+          "inventory.products.read",
+          "hotel.guests.read"
+        ],
+        "publishes": [
+          "revenue.invoice.issued",
+          "revenue.deal.won"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/revenue-crm",
+        "build": "npm run build --prefix applications/revenue-crm",
+        "typecheck": "npm run typecheck --prefix applications/revenue-crm",
+        "test": "npm run test --prefix applications/revenue-crm",
+        "dev": "npm run dev --prefix applications/revenue-crm",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "cloudflare-workers",
+          "cloudflare-d1"
+        ]
+      },
+      "notes": "Tenant isolation is enforced with owner_sub scoping on every query. Sign in with Freebuff when configured; otherwise the API rejects unauthenticated requests."
+    },
+    {
+      "id": "school-management",
+      "slug": "school-os",
+      "name": "ESSENZIAT School OS",
+      "tagline": "Students, attendance, fees and staff for multi-campus schools.",
+      "description": "A school administration platform covering students and guardians, staff, classes and attendance, exams, fees, invoices, payments and payroll. PostgreSQL with a PGlite fallback, organization-scoped data and row-level security migrations for tenant isolation.",
+      "category": "Education",
+      "industries": [
+        "Education"
+      ],
+      "brand": {
+        "accent": "#10b981",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/school-management/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "own"
+      },
+      "source": {
+        "workspace": "applications/school-management"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api/v1",
+        "healthPath": "/api/v1/health",
+        "packageName": "essenziat-school-os",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/index.ts"
+        }
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "pglite",
+        "binding": "DATABASE_URL",
+        "scope": "school-management",
+        "ownedTables": [
+          "students",
+          "guardians",
+          "staff",
+          "classes",
+          "attendance",
+          "exams",
+          "fees",
+          "invoices",
+          "payments",
+          "payroll_runs",
+          "roles",
+          "user_roles",
+          "organizations",
+          "campuses"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "school.students.read",
+          "school.attendance.read",
+          "school.fees.read",
+          "school.staff.read"
+        ],
+        "consumes": [
+          "workforce.employees.read",
+          "revenue.payments.read"
+        ],
+        "publishes": [
+          "school.fee.paid",
+          "school.student.enrolled"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/school-management",
+        "build": "npm run build --prefix applications/school-management",
+        "typecheck": "npm run typecheck --prefix applications/school-management",
+        "test": "npm run test --prefix applications/school-management",
+        "dev": "npm run dev --prefix applications/school-management",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql"
+        ]
+      },
+      "notes": "Tenant-scoped RLS migrations exist; outbound integration calls are not implemented."
+    },
+    {
+      "id": "workforce-hrm-pm",
+      "slug": "workforce-os",
+      "name": "ESSENZIAT Workforce OS (HRM + PM)",
+      "tagline": "People, payroll, projects and timesheets in a single system.",
+      "description": "A combined HRM and project management platform: organizations, departments, employees, attendance, leave, payroll runs, projects, tasks, time entries, recruitment and an activity log. Uses PostgreSQL when DATABASE_URL is set and a durable single-writer JSON file store for development otherwise.",
+      "category": "People",
+      "industries": [
+        "Professional services",
+        "Enterprise"
+      ],
+      "brand": {
+        "accent": "#e879f9",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/workforce-hrm-pm/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/workforce-hrm-pm"
+      },
+      "runtime": {
+        "kind": "node-express",
+        "apiBasePath": "/api/v1",
+        "healthPath": "/api/v1/health",
+        "packageName": "essenziat-workspace",
+        "entrypoints": {
+          "frontend": "frontend/src/main.tsx",
+          "backend": "backend/src/index.ts"
+        }
+      },
+      "database": {
+        "engine": "postgresql",
+        "fallbackEngine": "json-file",
+        "binding": "DATABASE_URL",
+        "scope": "workforce-hrm-pm",
+        "ownedTables": [
+          "organizations",
+          "users",
+          "departments",
+          "employees",
+          "attendance",
+          "leaves",
+          "payroll_runs",
+          "projects",
+          "tasks",
+          "time_entries",
+          "job_openings",
+          "candidates",
+          "activity_log"
+        ]
+      },
+      "capabilities": {
+        "provides": [
+          "workforce.employees.read",
+          "workforce.departments.read",
+          "workforce.projects.read",
+          "workforce.timesheets.read"
+        ],
+        "consumes": [],
+        "publishes": [
+          "workforce.employee.created",
+          "workforce.payroll.processed"
+        ]
+      },
+      "dependencies": {
+        "sharedPackages": [
+          "authentication"
+        ],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/workforce-hrm-pm",
+        "build": "npm run build --prefix applications/workforce-hrm-pm",
+        "typecheck": "npm run lint --prefix applications/workforce-hrm-pm",
+        "test": "npm run test --prefix applications/workforce-hrm-pm",
+        "dev": "npm run dev --prefix applications/workforce-hrm-pm",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "node-server",
+          "postgresql"
+        ]
+      },
+      "notes": "PostgreSQL when DATABASE_URL is set, otherwise a durable JSON file store. The JSON store mode is single-writer and intended for development only."
+    },
+    {
+      "id": "shopping-web",
+      "slug": "proretail-shopping-web",
+      "name": "PRORETAIL Shopping Web",
+      "tagline": "A storefront and 3D showroom experience for retail brands.",
+      "description": "A static React and Three.js storefront that presents products and an interactive 3D showroom. There is no backend, so cart, checkout and orders are presentation-only and are not implemented server-side.",
+      "category": "Commerce",
+      "industries": [
+        "Retail"
+      ],
+      "brand": {
+        "accent": "#22d3ee",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "visibility": {
+        "public": true,
+        "demoUrl": null,
+        "documentationUrl": "/applications/shopping-web/docs/README.md"
+      },
+      "ownership": {
+        "team": "ESSENZIAT DIGITAL",
+        "repository": "workspace"
+      },
+      "source": {
+        "workspace": "applications/shopping-web"
+      },
+      "runtime": {
+        "kind": "vite-spa",
+        "apiBasePath": null,
+        "healthPath": null,
+        "packageName": "proretail-local",
+        "entrypoints": {
+          "frontend": "frontend/src/main.jsx",
+          "backend": null
+        }
+      },
+      "database": {
+        "engine": "none",
+        "fallbackEngine": null,
+        "binding": null,
+        "scope": "shopping-web",
+        "ownedTables": []
+      },
+      "capabilities": {
+        "provides": [],
+        "consumes": [],
+        "publishes": []
+      },
+      "dependencies": {
+        "sharedPackages": [],
+        "platformServices": []
+      },
+      "integrationStatus": "local-only",
+      "commands": {
+        "install": "npm ci --prefix applications/shopping-web",
+        "build": "npm run build --prefix applications/shopping-web",
+        "typecheck": null,
+        "test": null,
+        "dev": "npm run dev --prefix applications/shopping-web",
+        "ci": true
+      },
+      "deployment": {
+        "environments": [
+          "local"
+        ],
+        "targets": [
+          "static-hosting"
+        ]
+      },
+      "notes": "Static storefront and 3D showroom with no backend, so it serves no integration capability. Orders and cart are not implemented server-side."
+    }
+  ]
+}

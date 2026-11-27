@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "infrastructure-os",
+  "slug": "construction-infrastructure-os",
+  "name": "ESSENZIAT Construction & Infrastructure OS",
+  "tagline": "Project, procurement and site operations in one workspace.",
+  "description": "An operations platform for construction and infrastructure programmes: project delivery, engineering and commercial tracking, procurement, quality, safety, meetings and documents. Runs on PGlite by default with a PostgreSQL driver path, and authenticates with a session cookie scoped to an organization.",
+  "category": "Operations",
+  "industries": ["Construction", "Infrastructure"],
+  "brand": { "accent": "#f59e0b" },
+  "version": "0.1.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/infrastructure-os/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["node-server", "postgresql"] }
+}

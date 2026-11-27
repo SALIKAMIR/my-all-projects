@@ -5,10 +5,15 @@ import { fileURLToPath } from 'node:url';
 import { SCHEMA_SQL } from './schema.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-export const DATA_DIR = path.join(here, '..', 'data');
+
+// NEXUS_DB_PATH is the documented binding (platform/integration/registry.json).
+// Honouring it keeps tests and alternative deployments off the live data file.
+export const DB_FILE = process.env.NEXUS_DB_PATH
+  ? path.resolve(process.env.NEXUS_DB_PATH)
+  : path.join(here, '..', 'data', 'nexus.db');
+export const DATA_DIR = path.dirname(DB_FILE);
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-export const DB_FILE = path.join(DATA_DIR, 'nexus.db');
 export const db = new DatabaseSync(DB_FILE);
 
 db.exec('PRAGMA journal_mode = WAL');

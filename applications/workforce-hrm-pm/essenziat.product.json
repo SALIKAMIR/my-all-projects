@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "workforce-hrm-pm",
+  "slug": "workforce-os",
+  "name": "ESSENZIAT Workforce OS (HRM + PM)",
+  "tagline": "People, payroll, projects and timesheets in a single system.",
+  "description": "A combined HRM and project management platform: organizations, departments, employees, attendance, leave, payroll runs, projects, tasks, time entries, recruitment and an activity log. Uses PostgreSQL when DATABASE_URL is set and a durable single-writer JSON file store for development otherwise.",
+  "category": "People",
+  "industries": ["Professional services", "Enterprise"],
+  "brand": { "accent": "#e879f9" },
+  "version": "1.0.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/workforce-hrm-pm/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["node-server", "postgresql"] }
+}

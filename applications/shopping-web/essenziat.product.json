@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "shopping-web",
+  "slug": "proretail-shopping-web",
+  "name": "PRORETAIL Shopping Web",
+  "tagline": "A storefront and 3D showroom experience for retail brands.",
+  "description": "A static React and Three.js storefront that presents products and an interactive 3D showroom. There is no backend, so cart, checkout and orders are presentation-only and are not implemented server-side.",
+  "category": "Commerce",
+  "industries": ["Retail"],
+  "brand": { "accent": "#22d3ee" },
+  "version": "1.0.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/shopping-web/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["static-hosting"] }
+}

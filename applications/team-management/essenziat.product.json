@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "team-management",
+  "slug": "branchwork-team-management",
+  "name": "Branchwork Team Management",
+  "tagline": "A public team portal that captures leads and demo requests.",
+  "description": "A Cloudflare Worker that serves the Branchwork marketing and team portal, validates lead and demo-request submissions server-side, and returns an acknowledgement. Nothing is persisted yet, so there is no cross-application data flow.",
+  "category": "Collaboration",
+  "industries": ["Professional services"],
+  "brand": { "accent": "#7c5cff" },
+  "version": "0.1.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/team-management/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["cloudflare-workers", "static-assets"] }
+}

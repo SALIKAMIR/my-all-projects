@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "restaurant-management",
+  "slug": "restaurant-os",
+  "name": "ESSENZIAT RESTAURANT OS",
+  "tagline": "Point of sale, menus, stock, purchasing and shifts for restaurants.",
+  "description": "A restaurant operating system covering orders and point of sale, menus and recipes, inventory and suppliers, purchasing, taxes, tables, staff shifts, expenses and loyalty. Kysely over PostgreSQL with a bundled local PostgreSQL server for development; production authentication is not implemented.",
+  "category": "Operations",
+  "industries": ["Food & beverage", "Hospitality"],
+  "brand": { "accent": "#fb923c" },
+  "version": "0.1.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/restaurant-management/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["node-server", "postgresql"] }
+}

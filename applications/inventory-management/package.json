@@ -10,7 +10,7 @@
     "dev:web": "vite",
     "build": "tsc --noEmit && vite build",
     "start": "node backend/index.js",
-    "test": "node tests/api.test.js && node frontend/src/lib/chart-utils.test.ts",
+    "test": "node tests/run-api-tests.mjs && node frontend/src/lib/chart-utils.test.ts",
     "test:charts": "node frontend/src/lib/chart-utils.test.ts",
     "preview": "vite preview"
   },

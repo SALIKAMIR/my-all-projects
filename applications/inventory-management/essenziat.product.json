@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "inventory-management",
+  "slug": "retail-inventory-os",
+  "name": "ESSENZIAT Retail & Inventory OS",
+  "tagline": "Stock, purchasing, sales and customer ledgers for retail.",
+  "description": "A retail and inventory system with products and variants, categories, suppliers, warehouses, batches and stock movements, purchases, sales, customers, invoices and payments, returns, debit notes and expenses. Uses node:sqlite with session tokens stored hashed; the frontend has no login screen yet, so the API must be paired with an out-of-band session.",
+  "category": "Commerce",
+  "industries": ["Retail", "Wholesale"],
+  "brand": { "accent": "#34d399" },
+  "version": "1.0.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/inventory-management/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["node-server", "sqlite"] }
+}

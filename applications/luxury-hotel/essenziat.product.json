@@ -1,0 +1,17 @@
+{
+  "$schema": "../../platform/products/schema/product-manifest.schema.json",
+  "manifestVersion": 1,
+  "id": "luxury-hotel",
+  "slug": "aurelle-luxury-hotel",
+  "name": "Aurelle Luxury Hotel Management",
+  "tagline": "Reservations, rooms, guests and guest-facing web in one Worker.",
+  "description": "A hotel management application built on Cloudflare Workers with D1 storage. It covers reservations, rooms, guests, venues, experiences, invoices, housekeeping, maintenance and staff, and also serves the guest-facing website from the same deployment.",
+  "category": "Hospitality",
+  "industries": ["Hospitality", "Travel"],
+  "brand": { "accent": "#f472b6" },
+  "version": "0.1.0",
+  "lifecycle": "in-development",
+  "visibility": { "public": true, "demoUrl": null, "documentationUrl": "/applications/luxury-hotel/docs/README.md" },
+  "ownership": { "team": "ESSENZIAT DIGITAL", "repository": "workspace" },
+  "deployment": { "environments": ["local"], "targets": ["cloudflare-workers", "cloudflare-d1"] }
+}

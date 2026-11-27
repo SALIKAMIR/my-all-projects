@@ -1,0 +1,223 @@
+{
+  "schemaVersion": 1,
+  "note": "Generated file. Sanitised projection for the public website: no local paths, build commands, repository mapping, health endpoints or internal contracts.",
+  "products": [
+    {
+      "id": "luxury-hotel",
+      "slug": "aurelle-luxury-hotel",
+      "name": "Aurelle Luxury Hotel Management",
+      "tagline": "Reservations, rooms, guests and guest-facing web in one Worker.",
+      "description": "A hotel management application built on Cloudflare Workers with D1 storage. It covers reservations, rooms, guests, venues, experiences, invoices, housekeeping, maintenance and staff, and also serves the guest-facing website from the same deployment.",
+      "category": "Hospitality",
+      "industries": [
+        "Hospitality",
+        "Travel"
+      ],
+      "brand": {
+        "accent": "#f472b6",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/luxury-hotel/docs/README.md"
+    },
+    {
+      "id": "team-management",
+      "slug": "branchwork-team-management",
+      "name": "Branchwork Team Management",
+      "tagline": "A public team portal that captures leads and demo requests.",
+      "description": "A Cloudflare Worker that serves the Branchwork marketing and team portal, validates lead and demo-request submissions server-side, and returns an acknowledgement. Nothing is persisted yet, so there is no cross-application data flow.",
+      "category": "Collaboration",
+      "industries": [
+        "Professional services"
+      ],
+      "brand": {
+        "accent": "#7c5cff",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/team-management/docs/README.md"
+    },
+    {
+      "id": "infrastructure-os",
+      "slug": "construction-infrastructure-os",
+      "name": "ESSENZIAT Construction & Infrastructure OS",
+      "tagline": "Project, procurement and site operations in one workspace.",
+      "description": "An operations platform for construction and infrastructure programmes: project delivery, engineering and commercial tracking, procurement, quality, safety, meetings and documents. Runs on PGlite by default with a PostgreSQL driver path, and authenticates with a session cookie scoped to an organization.",
+      "category": "Operations",
+      "industries": [
+        "Construction",
+        "Infrastructure"
+      ],
+      "brand": {
+        "accent": "#f59e0b",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/infrastructure-os/docs/README.md"
+    },
+    {
+      "id": "event-venue-management",
+      "slug": "event-venue-os",
+      "name": "ESSENZIAT Event & Venue Management OS",
+      "tagline": "Bookings, venues, vendors and event finances end to end.",
+      "description": "An event and venue platform covering clients, venues, events and bookings, vendors, invoices, payments and expenses, tasks and schedules, documents and notifications. Prisma over PostgreSQL with session-cookie authentication and organization membership checks on every request.",
+      "category": "Operations",
+      "industries": [
+        "Events",
+        "Hospitality"
+      ],
+      "brand": {
+        "accent": "#a78bfa",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/event-venue-management/docs/README.md"
+    },
+    {
+      "id": "gym-management",
+      "slug": "gym-os",
+      "name": "ESSENZIAT GYM OS",
+      "tagline": "Memberships, billing, attendance and branches for fitness clubs.",
+      "description": "A gym operations platform with platform and branch scoping, member and membership lifecycle, plans and subscriptions, invoices and payments, class attendance, workouts, leads and staff. Ships a web frontend and an Electron desktop shell; production identity verification is not implemented yet, so non-development deployments fail closed.",
+      "category": "Operations",
+      "industries": [
+        "Fitness",
+        "Wellness"
+      ],
+      "brand": {
+        "accent": "#ef4444",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/gym-management/docs/README.md"
+    },
+    {
+      "id": "restaurant-management",
+      "slug": "restaurant-os",
+      "name": "ESSENZIAT RESTAURANT OS",
+      "tagline": "Point of sale, menus, stock, purchasing and shifts for restaurants.",
+      "description": "A restaurant operating system covering orders and point of sale, menus and recipes, inventory and suppliers, purchasing, taxes, tables, staff shifts, expenses and loyalty. Kysely over PostgreSQL with a bundled local PostgreSQL server for development; production authentication is not implemented.",
+      "category": "Operations",
+      "industries": [
+        "Food & beverage",
+        "Hospitality"
+      ],
+      "brand": {
+        "accent": "#fb923c",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/restaurant-management/docs/README.md"
+    },
+    {
+      "id": "inventory-management",
+      "slug": "retail-inventory-os",
+      "name": "ESSENZIAT Retail & Inventory OS",
+      "tagline": "Stock, purchasing, sales and customer ledgers for retail.",
+      "description": "A retail and inventory system with products and variants, categories, suppliers, warehouses, batches and stock movements, purchases, sales, customers, invoices and payments, returns, debit notes and expenses. Uses node:sqlite with session tokens stored hashed; the frontend has no login screen yet, so the API must be paired with an out-of-band session.",
+      "category": "Commerce",
+      "industries": [
+        "Retail",
+        "Wholesale"
+      ],
+      "brand": {
+        "accent": "#34d399",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/inventory-management/docs/README.md"
+    },
+    {
+      "id": "revenue-crm",
+      "slug": "revenue-os-crm",
+      "name": "ESSENZIAT Revenue OS / CRM",
+      "tagline": "Pipeline, contacts and invoicing with per-tenant isolation.",
+      "description": "A revenue platform covering leads, contacts, companies, deals, tasks and activities, quotations, sales orders, invoices, payments and file attachments. Runs on Cloudflare Workers with D1, and scopes every query to the authenticated subject so tenants never share rows.",
+      "category": "Revenue",
+      "industries": [
+        "Professional services",
+        "Sales"
+      ],
+      "brand": {
+        "accent": "#60a5fa",
+        "logo": null
+      },
+      "version": "0.1.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/revenue-crm/docs/README.md"
+    },
+    {
+      "id": "school-management",
+      "slug": "school-os",
+      "name": "ESSENZIAT School OS",
+      "tagline": "Students, attendance, fees and staff for multi-campus schools.",
+      "description": "A school administration platform covering students and guardians, staff, classes and attendance, exams, fees, invoices, payments and payroll. PostgreSQL with a PGlite fallback, organization-scoped data and row-level security migrations for tenant isolation.",
+      "category": "Education",
+      "industries": [
+        "Education"
+      ],
+      "brand": {
+        "accent": "#10b981",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/school-management/docs/README.md"
+    },
+    {
+      "id": "workforce-hrm-pm",
+      "slug": "workforce-os",
+      "name": "ESSENZIAT Workforce OS (HRM + PM)",
+      "tagline": "People, payroll, projects and timesheets in a single system.",
+      "description": "A combined HRM and project management platform: organizations, departments, employees, attendance, leave, payroll runs, projects, tasks, time entries, recruitment and an activity log. Uses PostgreSQL when DATABASE_URL is set and a durable single-writer JSON file store for development otherwise.",
+      "category": "People",
+      "industries": [
+        "Professional services",
+        "Enterprise"
+      ],
+      "brand": {
+        "accent": "#e879f9",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/workforce-hrm-pm/docs/README.md"
+    },
+    {
+      "id": "shopping-web",
+      "slug": "proretail-shopping-web",
+      "name": "PRORETAIL Shopping Web",
+      "tagline": "A storefront and 3D showroom experience for retail brands.",
+      "description": "A static React and Three.js storefront that presents products and an interactive 3D showroom. There is no backend, so cart, checkout and orders are presentation-only and are not implemented server-side.",
+      "category": "Commerce",
+      "industries": [
+        "Retail"
+      ],
+      "brand": {
+        "accent": "#22d3ee",
+        "logo": null
+      },
+      "version": "1.0.0",
+      "lifecycle": "in-development",
+      "demoUrl": null,
+      "documentationUrl": "/applications/shopping-web/docs/README.md"
+    }
+  ]
+}
