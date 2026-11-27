@@ -315,6 +315,16 @@ function status() {
   const isRepo = git.isRepo(ROOT);
   const remote = isRepo ? git.remoteUrl(ROOT) : null;
   const divergence = isRepo && git.upstreamExists(ROOT) ? git.divergence(ROOT) : null;
+  const agent = state.agent ?? null;
+  let agentRunning = false;
+  if (agent?.pid) {
+    try {
+      process.kill(agent.pid, 0);
+      agentRunning = true;
+    } catch {
+      agentRunning = false;
+    }
+  }
 
   const payload = {
     root: ROOT,
@@ -325,6 +335,7 @@ function status() {
     repository: { present: isRepo, nested },
     lastSyncAt: state.lastSyncAt,
     lastSyncOk: state.lastSyncOk,
+    agent: agent ? { ...agent, running: agentRunning } : null,
     pendingChanges: {
       total: eventCount(events),
       added: events.added.length,
@@ -357,6 +368,11 @@ function status() {
   );
   lines.push(`repository        ${isRepo ? 'present' : 'missing'}${nested.length ? `, nested: ${nested.join(', ')}` : ''}`);
   lines.push(`last sync         ${state.lastSyncAt ? `${stampDate(state.lastSyncAt)} ${state.lastSyncOk ? 'ok' : 'with problems'}` : 'never'}`);
+  lines.push(
+    payload.agent
+      ? `agent             ${payload.agent.running ? 'running' : 'not running'} (pid ${payload.agent.pid}, ${payload.agent.mode} mode, every ${payload.agent.intervalSeconds}s, since ${stampDate(payload.agent.startedAt)})`
+      : 'agent             not running — start it with `agent.mjs start --apply`',
+  );
   lines.push(`pending changes   ${payload.pendingChanges.total} (${payload.pendingChanges.added} added, ${payload.pendingChanges.modified} modified, ${payload.pendingChanges.removed} removed)`);
   if (payload.pendingChanges.total) lines.push(`  ${payload.pendingChanges.sample.join('\n  ')}`);
   if (state.pendingPush) lines.push('pending push      yes — local commits are waiting for the remote');
