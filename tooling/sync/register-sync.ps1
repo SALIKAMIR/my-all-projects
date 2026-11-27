@@ -8,7 +8,11 @@ $root = 'C:\Users\musar\OneDrive\Desktop\my all projects'
 $script = Join-Path $root 'tooling\sync\agent.mjs'
 $action = New-ScheduledTaskAction -Execute $node -Argument "`"$script`" start --apply --root `"$root`""
 $trigger = New-ScheduledTaskTrigger -AtLogOn
-$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Highest
+# Limited (non-elevated) on purpose: the agent only reads/writes project files and
+# runs git with the user's own credentials. Highest-privilege interactive tasks can be
+# refused (0x800710E0) once the desktop session changes, and they also make a
+# non-elevated `agent.mjs status` unable to probe the process (EPERM).
+$principal = New-ScheduledTaskPrincipal -UserId $env:USERNAME -LogonType Interactive -RunLevel Limited
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 Register-ScheduledTask -TaskName 'Essenziat Sync' -Action $action -Trigger $trigger -Principal $principal -Settings $settings -Force | Out-Null
 if (-not (Get-ScheduledTask -TaskName 'Essenziat Sync' -ErrorAction SilentlyContinue)) { throw 'registration failed' }
