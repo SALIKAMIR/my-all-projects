@@ -14,10 +14,10 @@
     "typecheck:shared": "tsc -p tsconfig.shared.json --noEmit",
     "export:list": "node project-export/export.mjs --list",
     "export:app": "node project-export/export.mjs",
-    "sync": "node sync/agent.mjs start",
-    "sync:apply": "node sync/agent.mjs start --apply",
-    "sync:status": "node sync/agent.mjs status",
-    "sync:once": "node sync/agent.mjs once --apply",
+    "sync": "node sync/agent.mjs start --root ..",
+    "sync:apply": "node sync/agent.mjs start --apply --root ..",
+    "sync:status": "node sync/agent.mjs status --root ..",
+    "sync:once": "node sync/agent.mjs once --apply --root ..",
     "sync:test": "node sync/test-sync.mjs"
   },
   "devDependencies": {
