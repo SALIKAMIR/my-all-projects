@@ -492,6 +492,15 @@ function resolveConflict() {
   process.stdout.write('after resolving, run: node tooling/sync/agent.mjs resolve --clear\n');
 }
 
+for (const stream of [process.stdout, process.stderr]) {
+  if (stream && typeof stream.on === 'function') {
+    stream.on('error', () => {
+      /* A scheduled task has no console: stdout/stderr writes can raise EPIPE.
+         Swallowing keeps the daemon alive instead of crashing the whole loop. */
+    });
+  }
+}
+
 function main() {
   if (!existsSync(ROOT)) {
     process.stderr.write(`root does not exist: ${ROOT}\n`);

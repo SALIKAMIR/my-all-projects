@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ESSENZIAT DIGITAL — 11 Applications Showcase</title>
+<style>
+  :root{
+    --bg:#0b0d12; --bg2:#12151d; --card:#171a23; --border:#262a36;
+    --text:#e8ecf3; --muted:#9aa3b2; --accent:#7c5cff; --accent2:#22d3ee;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:ui-sans-serif,system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--text);overflow-x:hidden}
+  /* animated gradient backdrop */
+  .bg-orb{position:fixed;inset:-20%;z-index:-1;filter:blur(80px);opacity:.5;pointer-events:none}
+  .bg-orb.one{background:radial-gradient(circle at 20% 20%,#7c5cff,transparent 40%)}
+  .bg-orb.two{background:radial-gradient(circle at 80% 60%,#22d3ee,transparent 40%)}
+  .bg-orb.three{background:radial-gradient(circle at 50% 90%,#f472b6,transparent 40%)}
+
+  nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(12px);background:rgba(11,13,18,.6);border-bottom:1px solid var(--border)}
+  nav .inner{max-width:1200px;margin:0 auto;padding:14px 24px;display:flex;align-items:center;justify-content:space-between}
+  nav .brand{font-weight:700;letter-spacing:.3px}
+  nav .brand span{color:var(--accent2)}
+  nav a{color:var(--muted);text-decoration:none;margin-left:22px;font-size:14px}
+  nav a:hover{color:var(--text)}
+
+  header.hero{min-height:92vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:40px 24px;position:relative}
+  .hero h1{font-size:clamp(40px,7vw,84px);line-height:1.05;margin:0 0 18px;background:linear-gradient(120deg,#fff 0%,#b9a7ff 40%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero p{max-width:720px;color:var(--muted);font-size:clamp(16px,1.6vw,20px);line-height:1.6;margin:0 0 34px}
+  .hero .cta{display:inline-flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .btn{padding:12px 22px;border-radius:10px;border:1px solid var(--border);background:var(--card);color:var(--text);text-decoration:none;font-weight:600;font-size:14px;cursor:pointer;transition:transform .15s,background .15s,border-color .15s}
+  .btn:hover{transform:translateY(-2px);border-color:var(--accent)}
+  .btn.primary{background:linear-gradient(120deg,var(--accent),var(--accent2));border:none;color:#0b0d12}
+  .scroll-hint{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);color:var(--muted);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px;animation:bob 2s infinite}
+  @keyframes bob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(6px)}}
+
+  section{max-width:1200px;margin:0 auto;padding:80px 24px}
+  .section-title{font-size:clamp(26px,3.2vw,40px);margin:0 0 10px}
+  .section-sub{color:var(--muted);margin:0 0 46px;max-width:640px}
+
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+  .card{background:linear-gradient(180deg,var(--card),#12141b);border:1px solid var(--border);border-radius:16px;padding:22px;position:relative;overflow:hidden;cursor:pointer;opacity:0;transform:translateY(40px) scale(.98);transition:opacity .7s ease,transform .7s ease,border-color .2s,box-shadow .2s}
+  .card.revealed{opacity:1;transform:translateY(0) scale(1)}
+  .card:hover{border-color:var(--accent);box-shadow:0 12px 40px rgba(124,92,255,.18)}
+  .card .num{position:absolute;top:14px;right:16px;font-size:12px;color:var(--muted);font-weight:600}
+  .card .badge{display:inline-block;font-size:11px;padding:3px 9px;border-radius:999px;background:rgba(124,92,255,.15);color:#c9bfff;border:1px solid rgba(124,92,255,.3);margin-bottom:12px}
+  .card h3{margin:6px 0 8px;font-size:19px}
+  .card .desc{color:var(--muted);font-size:13.5px;line-height:1.55;margin:0 0 14px;min-height:42px}
+  .card .meta{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .card .meta span{font-size:11px;color:var(--muted);background:#0f1117;border:1px solid var(--border);padding:3px 8px;border-radius:6px}
+  .card .preview-strip{height:96px;border-radius:10px;margin-bottom:12px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;border:1px solid var(--border)}
+  .card .preview-strip .label{font-size:12px;color:#fff;font-weight:600;opacity:.85;text-shadow:0 1px 4px rgba(0,0,0,.6)}
+  .card .caps{font-size:12px;color:var(--muted)}
+  .card .caps b{color:var(--text);font-weight:600}
+  .card .open-hint{margin-top:14px;font-size:12px;color:var(--accent2);font-weight:600;display:flex;align-items:center;gap:6px}
+
+  /* modal */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(6px);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
+  .modal-backdrop.open{display:flex}
+  .modal{background:var(--bg2);border:1px solid var(--border);border-radius:18px;max-width:980px;width:100%;max-height:90vh;overflow:auto;position:relative}
+  .modal .mhead{padding:22px 26px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .modal .mhead h2{margin:0;font-size:22px}
+  .modal .close{background:transparent;border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer}
+  .modal .body{padding:22px 26px;display:grid;grid-template-columns:1fr 1fr;gap:22px}
+  @media(max-width:760px){.modal .body{grid-template-columns:1fr}}
+  .preview-frame{background:#000;border-radius:12px;border:1px solid var(--border);overflow:hidden;position:relative;aspect-ratio:16/10}
+  .preview-frame .chrome{height:26px;background:#1a1d26;display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid var(--border)}
+  .preview-frame .chrome i{width:9px;height:9px;border-radius:50%;display:block}
+  .preview-frame .chrome i:nth-child(1){background:#ff5f57}
+  .preview-frame .chrome i:nth-child(2){background:#febc2e}
+  .preview-frame .chrome i:nth-child(3){background:#28c840}
+  .preview-frame iframe{width:100%;height:calc(100% - 26px);border:0;background:#0f1117}
+  .preview-frame .placeholder{position:absolute;inset:26px 0 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;color:var(--muted)}
+  .preview-frame .placeholder h4{color:var(--text);margin:0 0 6px}
+  .mcol h4{margin:0 0 8px;font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted)}
+  .mcol p{margin:0 0 14px;color:var(--text);font-size:14px;line-height:1.6}
+  .mcol ul{margin:0 0 14px;padding-left:18px;color:var(--muted);font-size:14px;line-height:1.7}
+  .mcol .urlrow{display:flex;gap:8px;margin-top:8px}
+  .mcol input{flex:1;padding:9px 11px;border-radius:8px;border:1px solid var(--border);background:#0f1117;color:var(--text);font-size:13px}
+  .mcol .cmd{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12px;background:#0f1117;border:1px solid var(--border);padding:10px 12px;border-radius:8px;color:var(--accent2);word-break:break-all}
+  .mcol .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  footer{border-top:1px solid var(--border);padding:40px 24px;text-align:center;color:var(--muted);font-size:13px}
+
+  .counter{display:inline-flex;gap:10px;align-items:center;background:rgba(255,255,255,.04);border:1px solid var(--border);padding:6px 14px;border-radius:999px;font-size:13px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="bg-orb one"></div>
+<div class="bg-orb two"></div>
+<div class="bg-orb three"></div>
+
+<nav>
+  <div class="inner">
+    <div class="brand">ESSENZIAT <span>DIGITAL</span></div>
+    <div>
+      <a href="#showcase">Showcase</a>
+      <a href="#about">About</a>
+      <a href="https://github.com/SALIKAMIR/my-all-projects" target="_blank" rel="noopener">GitHub</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="counter">● 11 independent applications · 1 ecosystem</div>
+  <h1>Eleven products.<br/>One engineering ecosystem.</h1>
+  <p>Each application keeps its own identity, business logic, database and release cycle.
+     Shared engineering lives in <code>shared/</code> and <code>platform/</code>. Scroll to explore
+     all eleven — click any card to open its live preview.</p>
+  <div class="cta">
+    <a class="btn primary" href="#showcase">Explore the 11 apps ↓</a>
+    <a class="btn" href="https://github.com/SALIKAMIR/my-all-projects" target="_blank" rel="noopener">View on GitHub</a>
+  </div>
+  <div class="scroll-hint">scroll to reveal <br/>↓</div>
+</header>
+
+<section id="showcase">
+  <h2 class="section-title">The 11 applications</h2>
+  <p class="section-sub">Cards reveal as you scroll. Click any card to open its preview, runtime details and run command.</p>
+  <div class="grid" id="grid"></div>
+</section>
+
+<section id="about">
+  <h2 class="section-title">How this is wired</h2>
+  <p class="section-sub">No unified product, no shared database. Integration happens through an explicit, configuration-driven registry.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr))">
+    <div class="card revealed" style="opacity:1;transform:none">
+      <h3>Registry-driven</h3>
+      <p class="desc">platform/integration/registry.json is the single source of truth for ids, namespaces, capabilities and owned tables.</p>
+    </div>
+    <div class="card revealed" style="opacity:1;transform:none">
+      <h3>Source-first shared packages</h3>
+      <p class="desc">14 TypeScript packages consumed via file: dependencies — no root node_modules, no version mega-package.</p>
+    </div>
+    <div class="card revealed" style="opacity:1;transform:none">
+      <h3>Own databases</h3>
+      <p class="desc">PostgreSQL, D1, SQLite, PGlite, JSON-file — each app owns its tables. No cross-database writes.</p>
+    </div>
+    <div class="card revealed" style="opacity:1;transform:none">
+      <h3>Connected, not uploaded</h3>
+      <p class="desc">This folder is the authoritative source. Edits publish to GitHub via the local sync agent; Cloud pulls from there.</p>
+    </div>
+  </div>
+</section>
+
+<footer>
+  ESSENZIAT DIGITAL · 11 applications · shared engineering, separate products ·
+  <a href="https://github.com/SALIKAMIR/my-all-projects" target="_blank" rel="noopener" style="color:var(--accent2)">GitHub</a>
+</footer>
+
+<!-- modal -->
+<div class="modal-backdrop" id="backdrop">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="mhead">
+      <h2 id="mTitle">App</h2>
+      <button class="close" id="mClose">Close ✕</button>
+    </div>
+    <div class="body">
+      <div>
+        <div class="preview-frame" id="mFrame">
+          <div class="chrome"><i></i><i></i><i></i></div>
+          <iframe id="mIframe" src="about:blank" title="preview"></iframe>
+          <div class="placeholder" id="mPlaceholder">
+            <h4>Live preview not running</h4>
+            <p>Paste a local preview URL below (e.g. http://localhost:5173) and click Load, or run the app first.</p>
+          </div>
+        </div>
+        <div class="urlrow" style="margin-top:10px">
+          <input id="mUrl" placeholder="http://localhost:PORT" />
+          <button class="btn primary" id="mLoad" style="padding:9px 14px">Load</button>
+        </div>
+      </div>
+      <div class="mcol">
+        <h4>Runtime</h4>
+        <p id="mRuntime"></p>
+        <h4>Database</h4>
+        <p id="mDb"></p>
+        <h4>Namespace / version</h4>
+        <p id="mNs"></p>
+        <h4>Capabilities</h4>
+        <ul id="mCaps"></ul>
+        <h4>Run locally</h4>
+        <div class="cmd" id="mCmd"></div>
+        <div class="actions">
+          <button class="btn" id="mCopy">Copy command</button>
+          <a class="btn" id="mRepo" href="#" target="_blank" rel="noopener">Open on GitHub</a>
+        </div>
+        <p style="margin-top:12px;font-size:12px;color:var(--muted)" id="mNote"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const APPS = [
+  {id:"team-management", name:"Branchwork Team Management", dir:"applications/team-management", color:"#7c5cff", runtime:"Cloudflare Worker", db:"none", ns:"team · v0.1.0", caps:["team.leads.capture","team.demo.request","team.content.read"], note:"Public marketing/portal Worker. Form posts validated and acknowledged; nothing persisted yet.", cmd:"cd applications/team-management && npm install && npm run dev"},
+  {id:"infrastructure-os", name:"ESSENZIAT Construction & Infrastructure OS", dir:"applications/infrastructure-os", color:"#f59e0b", runtime:"Node (Express)", db:"PGlite / PostgreSQL", ns:"infrastructure · v0.1.0", caps:["infrastructure.projects.read","infrastructure.procurement.read","infrastructure.vendors.read","infrastructure.finance.read"], note:"PGlite by default with a PostgreSQL driver path. No outbound integration calls yet.", cmd:"cd applications/infrastructure-os && npm install && npm run dev"},
+  {id:"shopping-web", name:"PRORETAIL Shopping Web", dir:"applications/shopping-web", color:"#22d3ee", runtime:"Vite SPA (static)", db:"none", ns:"shopping · v1.0.0", caps:["Static storefront & 3D showroom"], note:"No backend — orders and cart are not implemented server-side.", cmd:"cd applications/shopping-web && npm install && npm run dev"},
+  {id:"school-management", name:"ESSENZIAT School OS", dir:"applications/school-management", color:"#10b981", runtime:"Node (Express)", db:"PostgreSQL (PGlite fallback)", ns:"school · v1.0.0", caps:["school.students.read","school.attendance.read","school.fees.read","school.staff.read"], note:"Tenant-scoped RLS migrations exist; outbound integration calls not implemented.", cmd:"cd applications/school-management && npm install && npm run dev"},
+  {id:"luxury-hotel", name:"Aurelle Luxury Hotel Management", dir:"applications/luxury-hotel", color:"#f472b6", runtime:"Cloudflare Worker", db:"Cloudflare D1", ns:"hotel · v0.1.0", caps:["hotel.reservations.read","hotel.guests.read","hotel.rooms.read","hotel.dining.read"], note:"D1-backed Worker that also serves the guest-facing site.", cmd:"cd applications/luxury-hotel && npm install && npm run dev"},
+  {id:"gym-management", name:"ESSENZIAT GYM OS", dir:"applications/gym-management", color:"#ef4444", runtime:"Node (Express) + Electron", db:"PostgreSQL (PGlite fallback)", ns:"gym · v1.0.0", caps:["gym.members.read","gym.memberships.read","gym.attendance.read","gym.staff.read"], note:"Platform + branch scoping with support-access grants. Own repository.", cmd:"cd applications/gym-management && npm install && npm run dev"},
+  {id:"restaurant-management", name:"ESSENZIAT RESTAURANT OS", dir:"applications/restaurant-management", color:"#fb923c", runtime:"Node (Express)", db:"PostgreSQL", ns:"restaurant · v0.1.0", caps:["restaurant.orders.read","restaurant.menu.read","restaurant.inventory.read","restaurant.pos.operate"], note:"Kysely + PostgreSQL with bundled local PG server in dev. Own repository.", cmd:"cd applications/restaurant-management && npm install && npm run dev"},
+  {id:"event-venue-management", name:"ESSENZIAT Event & Venue Management OS", dir:"applications/event-venue-management", color:"#a78bfa", runtime:"Node (Express)", db:"PostgreSQL (Prisma)", ns:"event · v1.0.0", caps:["events.bookings.read","events.venues.read","events.clients.read","events.finance.read"], note:"Prisma schema + session-cookie auth with organization membership validation.", cmd:"cd applications/event-venue-management && npm install && npm run dev"},
+  {id:"inventory-management", name:"ESSENZIAT Retail & Inventory OS", dir:"applications/inventory-management", color:"#34d399", runtime:"Node (http)", db:"SQLite (node:sqlite)", ns:"inventory · v1.0.0", caps:["inventory.products.read","inventory.stock.read","inventory.suppliers.read","inventory.warehouses.read"], note:"Partial integration status — local cross-module event logging only.", cmd:"cd applications/inventory-management && npm install && npm run dev"},
+  {id:"revenue-crm", name:"ESSENZIAT Revenue OS / CRM", dir:"applications/revenue-crm", color:"#60a5fa", runtime:"Cloudflare Worker", db:"Cloudflare D1", ns:"revenue · v0.1.0", caps:["revenue.customers.read","revenue.companies.read","revenue.deals.read","revenue.invoices.read"], note:"Tenant isolation enforced with owner_sub scoping on every query.", cmd:"cd applications/revenue-crm && npm install && npm run dev"},
+  {id:"workforce-hrm-pm", name:"ESSENZIAT Workforce OS (HRM + PM)", dir:"applications/workforce-hrm-pm", color:"#e879f9", runtime:"Node (Express)", db:"PostgreSQL / JSON file", ns:"workforce · v1.0.0", caps:["workforce.employees.read","workforce.departments.read","workforce.projects.read","workforce.timesheets.read"], note:"PostgreSQL when DATABASE_URL set, else durable JSON file store (dev only).", cmd:"cd applications/workforce-hrm-pm && npm install && npm run dev"}
+];
+
+const grid = document.getElementById('grid');
+APPS.forEach((app, i) => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.style.transitionDelay = (i * 80) + 'ms';
+  card.innerHTML = `
+    <span class="num">#${String(i+1).padStart(2,'0')}</span>
+    <span class="badge">${app.runtime}</span>
+    <div class="preview-strip" style="background:linear-gradient(135deg,${app.color}33,${app.color}11)">
+      <span class="label">${app.name}</span>
+    </div>
+    <h3>${app.name}</h3>
+    <p class="desc">${app.note}</p>
+    <div class="meta">
+      <span>📦 ${app.db}</span>
+      <span>🏷 ${app.ns}</span>
+    </div>
+    <div class="caps"><b>Capabilities:</b> ${app.caps.slice(0,3).join(', ')}${app.caps.length>3?' …':''}</div>
+    <div class="open-hint">Open preview →</div>
+  `;
+  card.addEventListener('click', () => openModal(app));
+  grid.appendChild(card);
+});
+
+// scroll reveal
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('revealed'); io.unobserve(e.target); }
+  });
+}, { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
+document.querySelectorAll('.card').forEach(c => io.observe(c));
+
+// modal
+const backdrop = document.getElementById('backdrop');
+const mTitle = document.getElementById('mTitle');
+const mRuntime = document.getElementById('mRuntime');
+const mDb = document.getElementById('mDb');
+const mNs = document.getElementById('mNs');
+const mCaps = document.getElementById('mCaps');
+const mCmd = document.getElementById('mCmd');
+const mNote = document.getElementById('mNote');
+const mRepo = document.getElementById('mRepo');
+const mUrl = document.getElementById('mUrl');
+const mIframe = document.getElementById('mIframe');
+const mPlaceholder = document.getElementById('mPlaceholder');
+const mFrame = document.getElementById('mFrame');
+
+function openModal(app){
+  mTitle.textContent = app.name;
+  mRuntime.textContent = app.runtime;
+  mDb.textContent = app.db;
+  mNs.textContent = app.ns;
+  mCaps.innerHTML = app.caps.map(c=>`<li>${c}</li>`).join('') || '<li>—</li>';
+  mCmd.textContent = app.cmd;
+  mNote.textContent = app.note;
+  mRepo.href = 'https://github.com/SALIKAMIR/my-all-projects/tree/main/' + app.dir;
+  mUrl.value = '';
+  mIframe.src = 'about:blank';
+  mPlaceholder.style.display = 'flex';
+  backdrop.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+document.getElementById('mClose').addEventListener('click', closeModal);
+backdrop.addEventListener('click', (e)=>{ if(e.target===backdrop) closeModal(); });
+function closeModal(){ backdrop.classList.remove('open'); document.body.style.overflow=''; mIframe.src='about:blank'; }
+document.addEventListener('keydown', (e)=>{ if(e.key==='Escape') closeModal(); });
+
+document.getElementById('mLoad').addEventListener('click', () => {
+  const u = mUrl.value.trim();
+  if(!u){ return; }
+  mIframe.src = u;
+  mPlaceholder.style.display = 'none';
+});
+document.getElementById('mCopy').addEventListener('click', () => {
+  navigator.clipboard.writeText(mCmd.textContent).then(()=> {
+    const b = document.getElementById('mCopy'); const t=b.textContent; b.textContent='Copied ✓';
+    setTimeout(()=>b.textContent=t,1400);
+  });
+});
+</script>
+</body>
+</html>
