@@ -1,4 +1,5 @@
 import cors, { CorsOptions } from 'cors';
+import type { NextFunction, Request, Response } from 'express';
 import { env } from './env.js';
 
 function parseAllowedOrigins(): string[] {
@@ -22,7 +23,9 @@ export const corsOptions: CorsOptions = {
       return;
     }
 
-    callback(new Error(`Origin ${origin} not allowed`), false);
+    // Do not error: the browser simply receives no CORS grant. Cookie-authenticated
+    // unsafe requests are still rejected by the CSRF origin check with a 403.
+    callback(null, false);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
@@ -31,4 +34,18 @@ export const corsOptions: CorsOptions = {
   maxAge: 86400,
 };
 
-export const corsMiddleware = cors(corsOptions);
+const corsHandler = cors(corsOptions);
+
+/**
+ * Same-origin requests (the frontend served from the API origin) do not need CORS
+ * headers and must not be rejected just because the origin is absent from the explicit
+ * allow-list used for separate frontend deployments.
+ */
+export function corsMiddleware(req: Request, res: Response, next: NextFunction) {
+  const origin = req.headers.origin;
+  const requestOrigin = `${req.protocol}://${req.get('host')}`;
+  if (origin && origin === requestOrigin) {
+    return next();
+  }
+  return corsHandler(req, res, next);
+}

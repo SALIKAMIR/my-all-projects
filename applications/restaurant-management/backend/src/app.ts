@@ -6,6 +6,7 @@ import { corsMiddleware } from './cors.js';
 import { requestIdMiddleware } from './middlewares/request-id.js';
 import { rateLimiter, resetRateLimitStore } from './middlewares/rate-limit.js';
 import { authMiddleware, tenantContextMiddleware, devImpersonationMiddleware } from './middlewares/auth-session.js';
+import { csrfProtection } from './middlewares/csrf.js';
 import { errorHandler } from './error-handler.js';
 import { env } from './env.js';
 
@@ -31,6 +32,7 @@ export function createApp(): Application {
   app.use(json({ limit: '1mb' }));
   app.use(urlencoded({ extended: true, limit: '1mb' }));
   app.use(compression({ level: 6 }));
+  app.use(csrfProtection);
 
   // Dev impersonation must run after auth bypass but before authorization
   app.use(authMiddleware);

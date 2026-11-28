@@ -19,7 +19,10 @@ function envVarNumber(key, fallback) {
 }
 
 const dbUrl = envVar('ESENZIAT_DATABASE_URL', envVar('DATABASE_URL', 'postgres://postgres:esenziat_dev_pwd@localhost:5432/esenziat'));
-const migrationsDir = envVar('ESENZIAT_MIGRATIONS_DIR', path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'database', 'migrations'));
+// Migrations live inside this package so their `kysely` imports resolve against
+// packages/db/node_modules in a pnpm workspace (bare imports from the old
+// repository-root database/migrations folder could not be resolved at runtime).
+const migrationsDir = envVar('ESENZIAT_MIGRATIONS_DIR', path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'migrations'));
 
 /**
  * Kysely 0.28 imports migration files by bare path, which the Node ESM loader rejects

@@ -5,6 +5,7 @@ import { AuthenticatedRequest } from '../../../middlewares/auth-session.js';
 import { v4 as uuidv4 } from 'uuid';
 import { getDb } from '@esenziat/db';
 import { notFoundError, conflictError, idempotencyError, forbiddenError } from '../../../error-handler.js';
+import { resolveAuthorizedBranchId } from '../../../auth/branch.js';
 import { ORDER_TYPE_DINE_IN, ORDER_STATUS_PENDING, ORDER_STATUS_CONFIRMED, ORDER_STATUS_PREPARING, ORDER_STATUS_READY, ORDER_STATUS_COMPLETED, ORDER_STATUS_CANCELLED, ORDER_STATUS_VOIDED, ORDER_STATUS_DELIVERED, ORDER_STATUS_REFUNDED, ORDER_STATUS_OUT_FOR_DELIVERY, ORDER_TYPE_PICKUP, PAYMENT_STATUS_PENDING, PAYMENT_STATUS_CAPTURED, PAYMENT_STATUS_FAILED, PAYMENT_METHOD_CASH, PAYMENT_METHOD_ONLINE, PAYMENT_METHOD_UPI, PAYMENT_METHOD_CARD, PAYMENT_METHOD_SPLIT } from '@esenziat/config';
 
 function parseAmount(n: unknown): number {
@@ -131,10 +132,8 @@ export function ordersRouter(): Router {
         delivery_charge: z.number().min(0).optional(),
       }).parse(req.body);
 
-      if (body.branch_id !== req.branchId && !req.branchId) {
-        // allow org-level creation only if user has branch-less scope (rare)
-        throw forbiddenError('Branch context required to create an order');
-      }
+      // Validates branch pinning and that the branch belongs to this organization.
+      const branchId = await resolveAuthorizedBranchId(req, body.branch_id);
 
       const db = getDb();
       const orderId = uuidv4();
@@ -171,7 +170,7 @@ export function ordersRouter(): Router {
           .values({
             id: orderId,
             organization_id: req.organizationId!,
-            branch_id: body.branch_id,
+            branch_id: branchId,
             customer_id: body.customer_id ?? null,
             table_id: body.table_id ?? null,
             reservation_id: body.reservation_id ?? null,

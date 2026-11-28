@@ -1,7 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useRouter } from '../router';
 import { Link } from '../router/Link';
 import { webConfig } from '../env';
+import { useAuth } from '../auth/AuthContext';
+import { navPathsForRole, roleLabel } from '../auth/navigation';
 
 interface LayoutProps {
   sidebarOpen: boolean;
@@ -39,24 +41,26 @@ const navItems: NavItem[] = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
-const roleScopes: Record<string, string[]> = {
-  Dashboard: ['/', '/pos', '/tables', '/purchasing', '/taxes', '/organizations', '/branches', '/menu', '/orders', '/kitchen', '/inventory', '/customers', '/loyalty', '/reservations', '/staff', '/shifts', '/expenses', '/reports', '/subscription', '/settings', '/public-ordering'],
-  Owner: ['/', '/pos', '/tables', '/purchasing', '/taxes', '/organizations', '/branches', '/menu', '/orders', '/kitchen', '/inventory', '/customers', '/loyalty', '/reservations', '/staff', '/shifts', '/expenses', '/reports', '/subscription', '/settings', '/public-ordering'],
-  Manager: ['/', '/pos', '/tables', '/purchasing', '/taxes', '/orders', '/kitchen', '/inventory', '/customers', '/reservations', '/staff', '/shifts', '/reports'],
-  Cashier: ['/', '/pos', '/tables', '/orders'],
-  Kitchen: ['/', '/kitchen', '/orders'],
-  Inventory: ['/', '/inventory', '/purchasing', '/reports'],
-};
-
-function getRoleScopes() {
-  // In dev bypass we default to Owner-level navigation.
-  return roleScopes.Owner;
-}
-
 export function Layout({ sidebarOpen, onToggleSidebar, children }: LayoutProps) {
   const { location } = useRouter();
-  const scopes = getRoleScopes();
+  const { state, logout } = useAuth();
+  const [signingOut, setSigningOut] = useState(false);
+
+  const user = state.status === 'authenticated' ? state.user : null;
+  const scopes = navPathsForRole(user?.roleSlug);
   const filteredNav = navItems.filter((n) => scopes.includes(n.to));
+  const displayName = user?.fullName || user?.email || 'Staff';
+  const initials = displayName.trim().charAt(0).toUpperCase();
+
+  async function handleLogout() {
+    if (signingOut) return;
+    setSigningOut(true);
+    try {
+      await logout();
+    } finally {
+      setSigningOut(false);
+    }
+  }
 
   return (
     <div className="flex h-screen overflow-hidden">
@@ -106,12 +110,24 @@ export function Layout({ sidebarOpen, onToggleSidebar, children }: LayoutProps) 
           </div>
           <div className="flex items-center gap-2">
             <div className="flex items-center gap-2 rounded-full bg-[var(--color-esenziat-surface-2)] px-2.5 py-1 text-sm border border-[var(--color-esenziat-border)]">
-              <div className="h-6 w-6 rounded-full bg-[var(--color-essenziat-accent)] text-white text-xs font-bold flex items-center justify-center">D</div>
-              <div className="truncate max-w-[140px]">
-                <div className="text-[var(--color-esenziat-text)] font-medium">Essenziat Admin</div>
-                <div className="text-[var(--color-esenziat-text-muted)] text-[10px]">Owner • Light Mode</div>
+              <div className="h-6 w-6 rounded-full bg-[var(--color-essenziat-accent)] text-white text-xs font-bold flex items-center justify-center">
+                {initials}
+              </div>
+              <div className="truncate max-w-[160px]">
+                <div className="text-[var(--color-esenziat-text)] font-medium truncate">{displayName}</div>
+                <div className="text-[var(--color-esenziat-text-muted)] text-[10px]">
+                  {roleLabel(user?.roleSlug)} • Light Mode
+                </div>
               </div>
             </div>
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={signingOut}
+              className="rounded-md border border-[var(--color-esenziat-border)] px-2.5 py-1.5 text-xs font-medium text-[var(--color-esenziat-text-muted)] hover:bg-[var(--color-esenziat-surface-2)] hover:text-[var(--color-esenziat-text)] disabled:opacity-60"
+            >
+              {signingOut ? 'Signing out…' : 'Sign out'}
+            </button>
           </div>
         </header>
 

@@ -68,6 +68,9 @@ export const envSchema = z.object({
     .string()
     .default('http://localhost:3000,http://localhost:5173'),
 
+  // Login attempts allowed per client IP per minute (in-memory limiter).
+  ESENZIAT_LOGIN_RATE_LIMIT_MAX: z.string().regex(/^\d+$/).default('10'),
+
   // Email
   ESENZIAT_EMAIL_PROVIDER: z
     .enum(['log', 'sendgrid', 'ses', 'custom'])

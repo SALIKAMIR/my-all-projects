@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { getDb } from '@esenziat/db';
 import { AuthenticatedRequest } from '../../middlewares/auth-session.js';
 import { badRequestError } from '../../error-handler.js';
+import { resolveAuthorizedBranchId } from '../../auth/branch.js';
 
 export const posOrderItemSchema = z.object({
   menu_item_id: z.string().min(1),
@@ -44,8 +45,8 @@ export function posRouter(): Router {
   router.get('/menu', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const db = getDb();
-      const branchId = (req.query.branch_id as string) || req.branchId;
-      if (!branchId) throw badRequestError('branch_id is required');
+      // Validates branch pinning/ownership; the catalog itself is organization-wide.
+      await resolveAuthorizedBranchId(req, req.query.branch_id as string | undefined);
 
       const categories = await db
         .selectFrom('menu_categories')
@@ -184,8 +185,7 @@ export function posRouter(): Router {
   router.post('/checkout', async (req: AuthenticatedRequest, res: Response, next: NextFunction) => {
     try {
       const db = getDb();
-      const branchId = (req.query.branch_id as string) || req.branchId;
-      if (!branchId) throw badRequestError('branch_id is required');
+      const branchId = await resolveAuthorizedBranchId(req, req.query.branch_id as string | undefined);
 
       const body = posCheckoutSchema.parse(req.body);
       const orderId = uuidv4();

@@ -7,7 +7,9 @@
     "dev": "node --watch --env-file=.env.local src/server.ts",
     "build": "tsc",
     "start": "node dist/apps/server/src/server.js",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/password.test.ts test/rbac.test.ts test/auth.integration.test.ts",
+    "db:provision-admin": "node --import tsx scripts/provision-admin.ts"
   },
   "dependencies": {
     "@esenziat/api": "workspace:*",
