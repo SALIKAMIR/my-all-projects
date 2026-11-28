@@ -8,6 +8,7 @@ import { rateLimit } from '../../middleware/rateLimit.js';
 import { ApiError, asyncHandler } from '../../utils/http.js';
 import { hashPassword, hashToken, randomToken, verifyPassword } from '../../utils/crypto.js';
 import { writeAudit } from '../../utils/audit.js';
+import { isEmailConfigured, sendPasswordResetEmail } from '../../utils/email.js';
 import { clearSessionCookie, createSession, loadSessionUser, organizationContext, uniqueOrgSlug } from './service.js';
 
 export const authRouter = Router();
@@ -236,33 +237,50 @@ authRouter.post(
   asyncHandler(async (req, res) => {
     const body = z.object({ email: emailSchema }).parse(req.body);
     const user = await prisma.user.findUnique({ where: { email: body.email } });
+    const emailConfigured = isEmailConfigured();
+    const exposeDevelopmentLink = env.logResetLinks && !emailConfigured;
 
-    let developmentResetUrl: string | null = null;
-    if (user) {
+    let resetUrl: string | null = null;
+    if (user && (emailConfigured || exposeDevelopmentLink)) {
       // Only the newest link stays valid: issuing a reset invalidates earlier links.
       await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
       const token = randomToken(32);
+      const tokenHash = hashToken(token);
       await prisma.passwordResetToken.create({
         data: {
-          tokenHash: hashToken(token),
+          tokenHash,
           userId: user.id,
           expiresAt: new Date(Date.now() + env.passwordResetMinutes * 60 * 1000),
         },
       });
-      const origin = env.appOrigins[0] ?? 'http://localhost:5173';
-      developmentResetUrl = `${origin}/reset-password?token=${token}`;
-      if (env.logResetLinks) {
-        console.info(`[auth] Password reset link for ${user.email}: ${developmentResetUrl}`);
+      resetUrl = `${env.appPublicUrl}/reset-password?token=${encodeURIComponent(token)}`;
+
+      if (emailConfigured) {
+        // Deliver off the request path so provider latency is not added to the generic
+        // 200 response. A failed delivery removes the unusable token. Do not log the
+        // reset URL or token: the provider is the only delivery channel in production.
+        void sendPasswordResetEmail({
+          to: user.email,
+          name: user.name,
+          resetUrl,
+          expiresInMinutes: env.passwordResetMinutes,
+        }).catch(async (error: unknown) => {
+          console.error('[auth] Password reset email delivery failed:', (error as Error).message);
+          await prisma.passwordResetToken.deleteMany({ where: { tokenHash } }).catch(() => undefined);
+        });
+      } else if (exposeDevelopmentLink) {
+        console.info(`[auth] Password reset link for ${user.email}: ${resetUrl}`);
       }
     }
 
     // Always 200: never reveal whether an account exists.
     res.json({
       ok: true,
-      message: 'If an account exists for that email, a reset link has been created.',
-      // Only exposed when email delivery is NOT configured, so local development is usable.
-      emailDeliveryConfigured: false,
-      developmentResetUrl: env.logResetLinks ? developmentResetUrl : null,
+      message: emailConfigured
+        ? 'If an account exists for that email, a reset link has been sent.'
+        : 'If an account exists for that email, a reset link has been created.',
+      emailDeliveryConfigured: emailConfigured,
+      developmentResetUrl: exposeDevelopmentLink ? resetUrl : null,
       resetExpiresInMinutes: env.passwordResetMinutes,
     });
   }),

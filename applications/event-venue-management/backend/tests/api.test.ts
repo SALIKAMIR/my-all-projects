@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
 import { prisma } from '../src/database/prisma.js';
@@ -219,6 +219,143 @@ describe('production authentication hardening', () => {
     expect(await prisma.session.count({ where: { userId: session.userId } })).toBe(0);
     const me = await session.agent.get('/api/auth/session');
     expect(me.body.authenticated).toBe(false);
+  });
+});
+
+describe('password reset email delivery', () => {
+  it('sends a Resend password reset email and completes the full reset flow', async () => {
+    const session = await registerOrg('reset-email');
+    const previous = {
+      emailProvider: env.emailProvider,
+      resendApiKey: env.resendApiKey,
+      resendApiUrl: env.resendApiUrl,
+      emailFrom: env.emailFrom,
+      appPublicUrl: env.appPublicUrl,
+    };
+    const requests: { url: string; authorization: string; body: Record<string, unknown> }[] = [];
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        authorization: String((init?.headers as Record<string, string> | undefined)?.Authorization ?? ''),
+        body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      });
+      return new Response(JSON.stringify({ id: 'email_test_1' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    env.emailProvider = 'resend';
+    env.resendApiKey = 're_test_key';
+    env.resendApiUrl = 'http://127.0.0.1:4410';
+    env.emailFrom = 'ESSENZIAT <no-reply@example.test>';
+    env.appPublicUrl = 'http://127.0.0.1:4401';
+
+    try {
+      const forgot = await session.agent
+        .post('/api/auth/forgot-password')
+        .set('x-csrf-token', session.csrf)
+        .send({ email: session.email });
+      expect(forgot.status, JSON.stringify(forgot.body)).toBe(200);
+      expect(forgot.body.emailDeliveryConfigured).toBe(true);
+      expect(forgot.body.developmentResetUrl).toBeNull();
+
+      for (let attempt = 0; attempt < 50 && requests.length === 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(requests).toHaveLength(1);
+      expect(requests[0].url).toBe('http://127.0.0.1:4410/emails');
+      expect(requests[0].authorization).toBe('Bearer re_test_key');
+      expect(requests[0].body.to).toEqual([session.email]);
+      expect(requests[0].body.from).toBe('ESSENZIAT <no-reply@example.test>');
+      expect(requests[0].body.subject).toMatch(/reset your essenziat password/i);
+      expect(requests[0].body.html).toContain('Reset your password');
+      expect(requests[0].body.text).toContain('expires in 30 minutes');
+
+      const resetUrl = String(requests[0].body.text).match(/https?:\/\/\S+/)?.[0];
+      expect(resetUrl).toBeTruthy();
+      const token = new URL(resetUrl as string).searchParams.get('token');
+      expect(token).toBeTruthy();
+      expect(JSON.stringify(forgot.body)).not.toContain(token as string);
+
+      const reset = await request(app)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'NewStrongPass456' });
+      expect(reset.status, JSON.stringify(reset.body)).toBe(200);
+
+      const oldLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: session.email, password: session.password });
+      expect(oldLogin.status).toBe(401);
+
+      const newLogin = await request(app)
+        .post('/api/auth/login')
+        .send({ email: session.email, password: 'NewStrongPass456' });
+      expect(newLogin.status, JSON.stringify(newLogin.body)).toBe(200);
+
+      const afterReset = await session.agent.get('/api/auth/session');
+      expect(afterReset.body.authenticated).toBe(false);
+
+      const reuse = await request(app)
+        .post('/api/auth/reset-password')
+        .send({ token, password: 'AnotherStrongPass789' });
+      expect(reuse.status).toBe(400);
+      expect(await prisma.passwordResetToken.count({ where: { userId: session.userId } })).toBe(0);
+    } finally {
+      Object.assign(env, previous);
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
+describe('password reset email failure', () => {
+  it('keeps the response generic and removes the token when the provider rejects', async () => {
+    const session = await registerOrg('reset-email-fail');
+    const previous = {
+      emailProvider: env.emailProvider,
+      resendApiKey: env.resendApiKey,
+      resendApiUrl: env.resendApiUrl,
+      emailFrom: env.emailFrom,
+      appPublicUrl: env.appPublicUrl,
+    };
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ message: 'provider unavailable' }), {
+          status: 503,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    env.emailProvider = 'resend';
+    env.resendApiKey = 're_test_key';
+    env.resendApiUrl = 'http://127.0.0.1:4410';
+    env.emailFrom = 'ESSENZIAT <no-reply@example.test>';
+    env.appPublicUrl = 'http://127.0.0.1:4401';
+
+    try {
+      const forgot = await session.agent
+        .post('/api/auth/forgot-password')
+        .set('x-csrf-token', session.csrf)
+        .send({ email: session.email });
+      expect(forgot.status, JSON.stringify(forgot.body)).toBe(200);
+      expect(forgot.body.emailDeliveryConfigured).toBe(true);
+      expect(forgot.body.developmentResetUrl).toBeNull();
+
+      for (let attempt = 0; attempt < 50 && fetchMock.mock.calls.length === 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      let remaining = 1;
+      for (let attempt = 0; attempt < 50 && remaining !== 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+        remaining = await prisma.passwordResetToken.count({ where: { userId: session.userId } });
+      }
+      expect(remaining).toBe(0);
+    } finally {
+      Object.assign(env, previous);
+      vi.unstubAllGlobals();
+    }
   });
 });
 

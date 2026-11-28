@@ -195,34 +195,62 @@ Checkpoint: this batch (scoped Event & Venue + programme documentation). Source 
 
 **Remaining limitations**
 - No versioned Prisma migrations. Production must establish and test a committed migration baseline before commercial use; this batch did not convert the project from `db push`.
-- No transactional email provider. Forgot-password returns a generic 200, but reset cannot complete in production until email delivery is configured.
+- Password-reset email is now configured through Resend (follow-up below); live delivery still requires a real API key and a verified sending domain.
 - Rate limiting and expired-session cleanup are in-process; multi-instance deployment needs shared storage and scheduled cleanup.
 - Registration is open self-service and creates a new organization owner. Gate or disable it if invite-only onboarding is required.
 - Helmet CSP remains disabled for the SPA; no broader CSP/header review was performed.
 - No browser-level login/redirect/refresh test.
 
 **Deployment requirements and rollback**
-- Set `NODE_ENV=production`, `DATABASE_URL` and the exact `APP_ORIGINS`, serve over HTTPS, apply the reviewed schema/migrations and constraints, then onboard the first owner through registration or a controlled provisioning process. Never rely on demo credentials.
+- Set `NODE_ENV=production`, `DATABASE_URL`, the exact `APP_ORIGINS` and `APP_PUBLIC_URL`, serve over HTTPS, apply the reviewed schema/migrations and constraints, then onboard the first owner through registration or a controlled provisioning process. Never rely on demo credentials. Configure Resend with `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and a verified `EMAIL_FROM`.
 - Rollback: revert the checkpoint commit. Auth tables already existed in the Prisma schema; no destructive migration was added. No production database or deployment was touched in this batch.
+
+### Follow-up — transactional email for password reset (COMPLETE)
+
+Resend is the configured transactional email provider. No live Resend account, API key or verified sending domain was available in this environment, so the full flow was verified against a local HTTP mock that the real Resend adapter called. External inbox delivery remains unverified.
+
+**Implementation**
+- `backend/src/config/env.ts`: adds `EMAIL_PROVIDER` (`resend`/`none`), `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_API_URL` (defaults to `https://api.resend.com`) and `APP_PUBLIC_URL`. Production rejects a missing key/sender, a non-HTTPS non-loopback API URL, and a public URL whose origin is not in `APP_ORIGINS`.
+- `backend/src/utils/email.ts`: Resend HTTP adapter with a 10-second timeout, HTML and plain-text reset template, HTML escaping and explicit provider error handling. No SDK or new dependency was required.
+- `backend/src/modules/auth/routes.ts`: reset links use `APP_PUBLIC_URL`; delivery starts after the generic 200 response so provider latency is not added to the request; a failed send deletes the unusable token; reset URLs/tokens are never logged when the provider is configured. New requests invalidate older links, and production without a provider creates no reset token.
+- `frontend/src/pages/auth/ForgotPasswordPage.tsx`: shows inbox/expiry instructions when email is configured; the development-link panel appears only when delivery is disabled. `config/env.example`, README, architecture and deployment docs updated.
+
+**Verification evidence (this session)**
+- Fresh isolated PostgreSQL 18.6 database `essenziat_event_auth_test` with schema and constraints applied.
+- Backend tests: 21/21 PASS, including a mocked-Resend flow that asserts the provider payload, extracts the emailed token, resets the password, rejects the old password, accepts the new one, invalidates the pre-reset session, rejects token reuse and confirms token deletion, plus a provider-503 case that keeps the generic response and removes the token.
+- Frontend tests: 11/11 PASS; backend and frontend typechecks/builds PASS.
+- Production HTTP E2E: 34/34 PASS on the compiled server with a local Resend mock. Covered registration, generic forgot response, `emailDeliveryConfigured: true`, no development URL, provider authorization/content type/from/to/subject/text, HTML escaping of the recipient name, `APP_PUBLIC_URL` reset link, second-request token invalidation, successful reset, old/new password login checks, session revocation, token-reuse rejection, unknown-email no-send and no reset token/password in server logs.
+- Config fail-closed checks: `EMAIL_PROVIDER=resend` without `RESEND_API_KEY` is rejected; `APP_PUBLIC_URL` outside `APP_ORIGINS` is rejected.
+- Live Resend delivery: NOT EXECUTED. No real API key, verified domain or external inbox was available.
+
+**Remaining limitations**
+- A real Resend account, verified sending domain and live inbox were not available; external delivery and bounce handling remain unverified. Set `RESEND_API_KEY` and a verified `EMAIL_FROM`, then test first with the Resend account owner's address.
+- Team invitations still return a one-time temporary password and are not emailed; only password reset uses the provider.
+- Email delivery runs in-process after the HTTP response. A multi-instance deployment should move it to a durable queue if guaranteed delivery matters.
+- No browser click-through was performed; the API flow and frontend build were verified, but the rendered forgot/reset pages were not clicked.
+
+**Deployment requirements and rollback**
+- Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` in the host secret store, `EMAIL_FROM` on a verified Resend domain, and `APP_PUBLIC_URL` matching an allowed origin. Leave `RESEND_API_URL` unset in production; keep `LOG_RESET_LINKS=false`.
+- Verify real delivery and the reset link before exposing self-service reset. Rollback by setting `EMAIL_PROVIDER=none` (password reset stops creating tokens) or reverting the checkpoint commit. No production email account, database or deployment was touched.
 
 ## What was NOT re-verified this session
 
 - Application boots, migrations, runtime databases, screenshots and end-to-end tests for products other than Gym, Restaurant and Event & Venue
-- Any production secrets, external accounts, paid services, deployments
+- Any production secrets, external accounts, paid services, deployments, or live Resend delivery
 - Any application package installation
 - Current runtime status of the remaining products referenced in the last commit message
 - Restaurant frontend build (pre-existing TypeScript config issues: baseUrl removed in TS 5.x, missing vite/client types — not related to auth implementation); Event & Venue frontend build passed in this batch
 
 ## Immediate next action
 
-Await the next product in the 11-product order (Inventory Management) for its Stage 1 authentication batch; do not start it in this turn. Event follow-ups: add a committed Prisma migration baseline, configure transactional email for password reset, move auth rate limiting/session cleanup to shared infrastructure, and add browser-level auth tests when a browser is available. Restaurant follow-ups remain: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
+Await the next product in the 11-product order (Inventory Management) for its Stage 1 authentication batch; do not start it in this turn. Event follow-ups: verify live Resend delivery with a real key and verified domain, add a committed Prisma migration baseline, wire team invitations to the provider, move auth rate limiting/session cleanup and email delivery to shared/durable infrastructure, and add browser-level auth tests when a browser is available. Restaurant follow-ups remain: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
 
 ## Blockers
 
 - Team-management and shopping-web have no persistence by design (registry: none engine)
 - Team-management currently a lead-capture/portal (registry notes: "nothing is persisted yet")
 - Restaurant Management authentication is implemented and verified; remaining gaps are the pre-existing business-table bootstrap and browser-level UI testing
-- Event & Venue authentication is implemented and verified for production HTTP; remaining gaps are the lack of versioned Prisma migrations, transactional email for password reset, shared rate limiting/session cleanup and browser-level UI testing
+- Event & Venue authentication is implemented and verified for production HTTP; remaining gaps are live Resend verification with a real key/domain, versioned Prisma migrations, team-invitation email, shared rate limiting/session cleanup and browser-level UI testing
 - Frontend typecheck/build has pre-existing TS config issues unrelated to backend auth
 - auth/credentials for freebuff OIDC, payment providers, and cloudflare/D1 are not available here; do not fabricate them
 

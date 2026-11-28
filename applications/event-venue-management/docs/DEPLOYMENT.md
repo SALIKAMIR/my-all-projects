@@ -17,20 +17,27 @@ NODE_ENV=production
 DATABASE_URL="postgresql://USER:PASSWORD@DB_HOST:5432/essenziat?schema=public&sslmode=require"
 PORT=4000
 APP_ORIGINS="https://app.your-domain.com"
+APP_PUBLIC_URL="https://app.your-domain.com"
 SESSION_COOKIE_NAME=essenziat_session
 CSRF_COOKIE_NAME=essenziat_csrf
 SESSION_TTL_DAYS=14
 UPLOADS_DIR=/var/lib/essenziat/uploads
 MAX_UPLOAD_MB=15
 LOG_RESET_LINKS=false
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=re_your_server_key
+EMAIL_FROM="ESSENZIAT <no-reply@your-domain.com>"
 SEED_DEMO_DATA=false
 ```
 
 Notes:
 
 - `APP_ORIGINS` is required in production and must contain the exact public origin(s), for example `https://app.your-domain.com` (no wildcard, no trailing slash). Startup fails closed if it is missing; the development localhost fallback is never used in production.
+- `APP_PUBLIC_URL` is the canonical origin used in password-reset emails. It must be one of the `APP_ORIGINS` origins; it defaults to the first one.
+- `EMAIL_PROVIDER=resend` enables password-reset email through Resend. Create a Resend API key, verify the sending domain, and set `EMAIL_FROM` to a sender on that domain. Keep `RESEND_API_KEY` in the host secret store, never in the repository or frontend bundle.
+- `RESEND_API_URL` is optional and exists for the isolated test harness. Leave it unset in production, where it defaults to `https://api.resend.com`; non-loopback HTTP URLs are rejected in production.
 - `UPLOADS_DIR` must exist, be writable by the API user and be backed up.
-- `LOG_RESET_LINKS` is development-only and is ignored in production, so reset links are never returned or logged there. Without an email provider, password reset cannot complete; configure email before exposing self-service reset.
+- `LOG_RESET_LINKS` is development-only and is ignored in production, so reset links are never returned or logged there. Without an email provider, production does not create reset tokens; configure email before exposing self-service reset.
 - `SEED_DEMO_DATA` never seeds the demo workspace in production, even if a copied `.env` still sets it to `true`. The demo credentials and demo login shortcut are absent from production builds.
 - Serve the app over HTTPS: the session cookie is `HttpOnly; Secure; SameSite=Lax` in production, and CSRF requires same-origin browser requests.
 - Use a strong database password and TLS (`sslmode=require`). Keep PostgreSQL off the public internet.
@@ -128,10 +135,11 @@ Set the public URL in `APP_ORIGINS` and, if using a custom proxy path, adjust th
 1. `GET https://app.your-domain.com/api/health` returns `{"ok":true,...}`.
 2. The login page loads over HTTPS and assets return the correct content types.
 3. Sign in with a real account; the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`.
-4. Create a venue, client and booking; confirm an overlapping booking is rejected with `409`.
-5. Record a manual payment and fetch its receipt.
-6. Upload a document; confirm it survives a process restart (persistent `UPLOADS_DIR`).
-7. Check the audit log and notifications.
+4. Request a password reset, confirm the email arrives from `EMAIL_FROM`, open the link, set a new password, and confirm the old password no longer works and the link cannot be reused.
+5. Create a venue, client and booking; confirm an overlapping booking is rejected with `409`.
+6. Record a manual payment and fetch its receipt.
+7. Upload a document; confirm it survives a process restart (persistent `UPLOADS_DIR`).
+8. Check the audit log and notifications.
 
 ## 7. Backups and maintenance
 
@@ -153,7 +161,7 @@ These are intentionally not faked and must be configured before promising them t
 
 | Capability | Current state | To enable |
 | --- | --- | --- |
-| Transactional email | Not configured; reset links logged in development only | Add an email provider and wire reset/invite templates |
+| Team invitations | No email is sent; the API returns a one-time temporary password with `inviteEmailSent: false` | Add an invitation template and send it through the configured provider |
 | Card payments | Not configured; payments are recorded manually | Add a payment processor with webhooks and server-side verification |
 | Invoice PDFs | Not implemented; receipts are structured/printable | Add a PDF renderer and authenticated download route |
 | Object storage | Local disk | Replace the document storage adapter with S3-compatible storage |

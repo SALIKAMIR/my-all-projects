@@ -81,7 +81,7 @@ docker start essenziat-postgres
 ### 3. Configure the API
 
 ```bash
-cp .env.example app/backend/.env
+cp config/env.example backend/.env
 ```
 
 The example values match the Compose container. Change `DATABASE_URL` for any other database. Never commit `.env`.
@@ -154,26 +154,31 @@ The journeys are read-only: signed-out redirect, incorrect-password error, demo 
 
 ## Configuration
 
-All backend configuration lives in `app/backend/.env` (see `.env.example`):
+All backend configuration lives in `app/backend/.env` (see `config/env.example`):
 
 | Variable | Default | Notes |
 | --- | --- | --- |
 | `DATABASE_URL` | — | PostgreSQL connection string (required) |
 | `PORT` | `4000` | Overridden by the dev orchestrator |
-| `APP_ORIGINS` | localhost origins | Comma-separated CORS and reset-link origins |
+| `APP_ORIGINS` | localhost origins | Comma-separated CORS and CSRF origins; required in production |
+| `APP_PUBLIC_URL` | first `APP_ORIGINS` entry | Canonical origin used in emailed reset links |
+| `EMAIL_PROVIDER` | `none` | Set to `resend` to deliver password-reset email |
+| `RESEND_API_KEY` | — | Required when `EMAIL_PROVIDER=resend` |
+| `EMAIL_FROM` | — | Verified Resend sender, e.g. `ESSENZIAT <no-reply@your-domain.com>` |
+| `RESEND_API_URL` | `https://api.resend.com` | Test-only override for a local mock; production requires HTTPS |
 | `SESSION_COOKIE_NAME` | `essenziat_session` | Opaque session cookie |
 | `CSRF_COOKIE_NAME` | `essenziat_csrf` | Double-submit CSRF cookie |
 | `SESSION_TTL_DAYS` | `14` | Server-side session lifetime |
 | `UPLOADS_DIR` | `app/backend/uploads` | Document storage directory |
 | `MAX_UPLOAD_MB` | `15` | Upload size limit |
-| `LOG_RESET_LINKS` | `true` in development | Prints reset links because email is not configured |
+| `LOG_RESET_LINKS` | `true` in development | Prints reset links when no email provider is configured |
 | `SEED_DEMO_DATA` | `true` | Seed the Northwind demo workspace |
 
 ## External services and honest limitations
 
 This deployment intentionally contains **no fabricated integrations**:
 
-- **Email:** no provider is configured. Password reset links are logged to the API console in development; team invitations return a one-time temporary password with `inviteEmailSent: false`. Production must add an email provider before enabling self-service reset.
+- **Email:** password reset supports Resend (`EMAIL_PROVIDER=resend`). Without a provider, development logs reset links and production does not create them. Team invitations still return a one-time temporary password with `inviteEmailSent: false`; the provider is not yet wired to invitations.
 - **Payments:** payments are recorded **manually** (cash, bank transfer, card, cheque, other). There is no card processor and no fake “payment succeeded” state.
 - **Documents:** stored on the API host’s local disk through `UPLOADS_DIR`. Use a persistent volume or replace the storage adapter with object storage for multi-instance deployments.
 - **Invoice PDF:** receipts are available from the API (`GET /api/finance/payments/:id/receipt`) and printable in the UI; server-side invoice PDF generation is not implemented.
@@ -187,7 +192,9 @@ See **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** for the full checklist. In shor
 npm ci
 npm run build
 NODE_ENV=production DATABASE_URL=... APP_ORIGINS=https://your-domain \
-  UPLOADS_DIR=/var/lib/essenziat/uploads LOG_RESET_LINKS=false \
+  APP_PUBLIC_URL=https://your-domain UPLOADS_DIR=/var/lib/essenziat/uploads \
+  LOG_RESET_LINKS=false EMAIL_PROVIDER=resend RESEND_API_KEY=... \
+  EMAIL_FROM="ESSENZIAT <no-reply@your-domain.com>" \
   npm run start:prod
 ```
 

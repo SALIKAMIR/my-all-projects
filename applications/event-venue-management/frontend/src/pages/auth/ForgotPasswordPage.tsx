@@ -64,6 +64,11 @@ export default function ForgotPasswordPage() {
                 {result.developmentResetUrl}
               </Link>
             </div>
+          ) : result.emailDeliveryConfigured ? (
+            <InlineNotice>
+              Check your inbox for the reset link. It expires in {result.resetExpiresInMinutes} minutes and can be used
+              once. If it does not arrive, check your spam folder or request another link.
+            </InlineNotice>
           ) : (
             <InlineNotice>
               Email delivery is not configured in this environment. An administrator must configure an email provider
