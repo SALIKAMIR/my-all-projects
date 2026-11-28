@@ -55,16 +55,18 @@ export default function LoginPage() {
               Create an organization
             </Link>
           </span>
-          <button
-            type="button"
-            onClick={() => {
-              setValue('email', 'demo@essenziat.dev');
-              setValue('password', 'DemoPass1234');
-            }}
-            className="w-fit text-[11.5px] text-faint underline decoration-line underline-offset-4 hover:text-muted"
-          >
-            Use the seeded demo account
-          </button>
+          {import.meta.env.DEV ? (
+            <button
+              type="button"
+              onClick={() => {
+                setValue('email', 'demo@essenziat.dev');
+                setValue('password', 'DemoPass1234');
+              }}
+              className="w-fit text-[11.5px] text-faint underline decoration-line underline-offset-4 hover:text-muted"
+            >
+              Use the seeded demo account
+            </button>
+          ) : null}
         </div>
       }
     >

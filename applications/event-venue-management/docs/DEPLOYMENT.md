@@ -28,9 +28,11 @@ SEED_DEMO_DATA=false
 
 Notes:
 
-- `APP_ORIGINS` must contain the exact public origin(s). CORS rejects anything else.
+- `APP_ORIGINS` is required in production and must contain the exact public origin(s), for example `https://app.your-domain.com` (no wildcard, no trailing slash). Startup fails closed if it is missing; the development localhost fallback is never used in production.
 - `UPLOADS_DIR` must exist, be writable by the API user and be backed up.
-- Set `LOG_RESET_LINKS=false` in production. Without an email provider, password reset cannot complete; configure email before exposing self-service reset.
+- `LOG_RESET_LINKS` is development-only and is ignored in production, so reset links are never returned or logged there. Without an email provider, password reset cannot complete; configure email before exposing self-service reset.
+- `SEED_DEMO_DATA` never seeds the demo workspace in production, even if a copied `.env` still sets it to `true`. The demo credentials and demo login shortcut are absent from production builds.
+- Serve the app over HTTPS: the session cookie is `HttpOnly; Secure; SameSite=Lax` in production, and CSRF requires same-origin browser requests.
 - Use a strong database password and TLS (`sslmode=require`). Keep PostgreSQL off the public internet.
 
 ## 3. Database
@@ -50,7 +52,7 @@ npx prisma migrate deploy --schema app/backend/prisma/schema.prisma
 npx tsx app/backend/scripts/apply-constraints.ts
 ```
 
-Do **not** use `prisma db push` in production; it can drop data without a migration history. Seed demo data only in non-production environments (`SEED_DEMO_DATA=false`).
+Do **not** use `prisma db push` in production; it can drop data without a migration history. The demo workspace is never seeded in production.
 
 ## 4. Build and run
 

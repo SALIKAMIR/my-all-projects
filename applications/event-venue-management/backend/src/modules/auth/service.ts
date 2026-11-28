@@ -49,8 +49,10 @@ export async function createSession(userId: string, orgId: string | null, req: R
 }
 
 export function clearSessionCookie(res: Response) {
-  res.clearCookie(env.sessionCookie, { path: '/' });
-  res.clearCookie(env.csrfCookie, { path: '/' });
+  // Match the attributes used when the cookies were issued so every browser clears them.
+  const httpOnlyOptions = { path: '/', sameSite: 'lax' as const, secure: env.isProduction };
+  res.clearCookie(env.sessionCookie, { ...httpOnlyOptions, httpOnly: true });
+  res.clearCookie(env.csrfCookie, { ...httpOnlyOptions, httpOnly: false });
 }
 
 export type OrganizationSummary = { id: string; name: string; slug: string; role: Role };

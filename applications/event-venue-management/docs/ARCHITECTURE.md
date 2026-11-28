@@ -58,9 +58,10 @@ Every business table carries `orgId` with `onDelete: Cascade`; every query filte
 1. `POST /api/auth/register` creates an organization, owner membership and notification preferences in one transaction.
 2. `POST /api/auth/login` verifies bcrypt hash, removes expired sessions, creates a random 32-byte session token, stores only its SHA-256 hash, and sets an `HttpOnly`, `SameSite=Lax`, `Secure` (production) cookie.
 3. Every protected request loads the session, resolves the active organization from the session and optional `x-org-id` header, and verifies an **ACTIVE membership**. A foreign organization header yields `403`.
-4. CSRF uses a readable `essenziat_csrf` cookie and required `x-csrf-token` header (double-submit), compared in constant time. Login/register are exempt because no session exists yet.
+4. CSRF uses a readable `essenziat_csrf` cookie and required `x-csrf-token` header (double-submit), compared in constant time. Every unsafe request with a browser `Origin`/`Referer` must also match `APP_ORIGINS`, including login/register, which prevents login CSRF; requests without a session cookie skip only the double-submit token.
 5. Auth endpoints are rate-limited (in-memory, per IP) for login/register/forgot-password. For multi-instance deployments move this counter to shared storage.
-6. Password change revokes all other sessions for the user. Password reset tokens are single-use and hashed.
+6. Password change revokes all other sessions for the user. Password reset tokens are single-use, hashed, and every outstanding token is deleted after a successful reset. Production always refuses to expose reset links, even when `LOG_RESET_LINKS=true` is present.
+7. Production requires explicit `APP_ORIGINS` (no localhost fallback, no wildcard) and fails at startup if it is missing. API responses are `Cache-Control: no-store`; unknown `/api/*` paths return JSON 404 rather than the SPA. Demo seeding and demo credentials are development-only.
 
 ### Role permissions
 

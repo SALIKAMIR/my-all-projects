@@ -25,8 +25,10 @@ export function createApp() {
     cors({
       origin(origin, callback) {
         // Same-origin/no-origin (curl, server-to-server) is allowed; browser origins must be whitelisted.
+        // Disallowed origins receive no CORS grant instead of an error, so the request reaches
+        // the CSRF/origin guard and fails closed with a 403 rather than a 500.
         if (!origin || env.appOrigins.includes(origin)) return callback(null, true);
-        return callback(new Error('Origin not allowed'));
+        return callback(null, false);
       },
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
@@ -36,6 +38,13 @@ export function createApp() {
   app.use(express.json({ limit: '1mb' }));
   app.use(express.urlencoded({ extended: false, limit: '1mb' }));
   app.use(cookieParser());
+
+  // API responses carry session-scoped data and must never be stored by browsers or proxies.
+  app.use('/api', (_req, res, next) => {
+    res.setHeader('Cache-Control', 'no-store');
+    next();
+  });
+
   app.use(csrfProtection);
 
   app.get('/api/health', (_req, res) => {
@@ -43,6 +52,9 @@ export function createApp() {
   });
 
   app.use('/api', apiRouter);
+  // Unknown API paths must stay JSON 404s; otherwise the SPA catch-all below would
+  // answer them with index.html and a 200, hiding client and integration mistakes.
+  app.use('/api', notFoundHandler);
 
   // In production the API also serves the built SPA, so the whole product runs on one
   // origin and the browser never needs a hardcoded API URL.

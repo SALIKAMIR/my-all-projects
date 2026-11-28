@@ -163,23 +163,66 @@ Checkpoint commit: `phase-01: complete restaurant production authentication` on 
 - Apply migrations 0001–0006 to the target PostgreSQL, set a strong `ESENZIAT_AUTH_SECRET` (at least 32 chars) and `ESENZIAT_DATABASE_URL`, serve behind HTTPS, set exact `ESENZIAT_ALLOWED_ORIGINS`, then provision the first owner with `pnpm db:provision-admin` and a strong `ESENZIAT_ADMIN_PASSWORD`.
 - Rollback: revert the checkpoint commit. The additive `user_sessions` table may remain safely; deleting it or revoking rows invalidates all sessions. No production database or deployment was touched in this batch.
 
+### Stage 1 — Event & Venue Management production authentication (COMPLETE)
+
+Checkpoint: this batch (scoped Event & Venue + programme documentation). Source and runtime were inspected before changing anything. The product already had a strong foundation — Prisma-backed sessions, bcrypt hashing, SHA-256 session token storage, double-submit CSRF, seven-role RBAC, organization-scoped queries, login/register/reset pages and route guards — so this batch hardened the production edges rather than replacing the auth model.
+
+**Source audit findings**
+- No `x-identity`, dev-user or header-based identity bypass exists. Protected routes resolve a real session and active membership; supplied identity headers alone return 401.
+- Session cookies are `HttpOnly; SameSite=Lax; Secure` in production; session tokens are random, stored only as SHA-256 hashes, expire server-side and are deleted on logout/password reset/membership suspension.
+- Gaps found and fixed: production `APP_ORIGINS` silently fell back to localhost; CORS threw a 500 for disallowed origins; login/register did not enforce the origin allowlist; API responses were cacheable; unknown `/api/*` paths fell through to the SPA with HTTP 200; logout cookie clearing omitted the issuing attributes; unknown-email login skipped bcrypt; expired sessions were left in the table by `/auth/session`; reset tokens accumulated; a copied `.env` could seed demo credentials in production; the demo-credential shortcut was shipped in production builds; the frontend hardcoded the CSRF cookie name.
+
+**Implementation**
+- `backend/src/config/env.ts`: production requires explicit `APP_ORIGINS` (missing, empty or `*` fails startup), validates `SESSION_TTL_DAYS`, ignores `LOG_RESET_LINKS` in production and never enables demo seeding there.
+- `backend/src/middleware/csrf.ts`: Origin/Referer allowlist for every unsafe request, including login (login CSRF), with 403 for hostile origins; the double-submit token is still required whenever a session cookie exists.
+- `backend/src/app.ts`: `Cache-Control: no-store` on `/api`, explicit JSON 404 for unknown `/api/*` before the SPA fallback, and CORS withholds its grant instead of throwing.
+- `backend/src/modules/auth/routes.ts`: constant-work bcrypt comparison for unknown emails; expired-session deletion and cookie clearing; issuing a new reset link invalidates earlier links, and all reset tokens are removed after a successful reset.
+- `backend/src/modules/auth/service.ts`: session/CSRF cookies are cleared with matching path, SameSite, Secure and HttpOnly attributes.
+- `database/prisma/seed.ts`: production never seeds the demo workspace, even when a copied `.env` still contains `SEED_DEMO_DATA=true`; the demo password is not logged in production.
+- `frontend/src/services/api.ts`: CSRF token is captured in memory from session/login responses (no hardcoded cookie-name dependency) and API requests use `cache: 'no-store'`.
+- `frontend/src/pages/auth/LoginPage.tsx`: demo-account shortcut is excluded from production bundles.
+- `config/env.example`, `docs/ARCHITECTURE.md`, `docs/DEPLOYMENT.md`: production requirements and auth behaviour documented.
+
+**Verification evidence (this session)**
+- Fresh isolated PostgreSQL 18.6 cluster on `127.0.0.1:55432`; database `essenziat_event_auth_test`; schema and PostgreSQL constraints applied to an empty database. Event uses `prisma db push` + `apply-constraints.ts`; it has no versioned migration history (see limitations).
+- Backend typecheck: PASS (`tsc --noEmit`).
+- Backend tests: 19/19 PASS against the real PostgreSQL database and real Express app. Eight new production-auth checks cover identity-header rejection, Secure/HttpOnly/SameSite cookie flags, `no-store`, hostile-origin login and mutation, session expiry/cookie clearing, membership suspension, self-role denial and logout session deletion.
+- Frontend typecheck: PASS; frontend tests: 11/11 PASS (2 new API transport tests for in-memory CSRF reuse and 401 events); frontend build: PASS.
+- Backend production build: PASS. The production frontend bundle contains neither the demo email/password nor the demo shortcut.
+- Production HTTP E2E: 31/31 PASS on the compiled server with `NODE_ENV=production`, the fresh database and `APP_ORIGINS=http://127.0.0.1:4401`. Covered register, login, session restoration, secure cookie flags, no-store, owner venue creation, missing-CSRF 403, hostile-origin mutation/login 403, forgot-password without reset-link exposure, identity headers 401, viewer invite/login/read with write and finance 403, self-role 400, logout revocation with subsequent 401, production SPA HTML and unknown `/api` JSON 404.
+- Fail-closed checks: importing production config without `APP_ORIGINS` is rejected; production `db:seed` skipped and inserted 0 demo organizations.
+- Browser E2E: NOT EXECUTED. No browser was clicked through; the production SPA HTML/asset response was verified over HTTP only.
+
+**Remaining limitations**
+- No versioned Prisma migrations. Production must establish and test a committed migration baseline before commercial use; this batch did not convert the project from `db push`.
+- No transactional email provider. Forgot-password returns a generic 200, but reset cannot complete in production until email delivery is configured.
+- Rate limiting and expired-session cleanup are in-process; multi-instance deployment needs shared storage and scheduled cleanup.
+- Registration is open self-service and creates a new organization owner. Gate or disable it if invite-only onboarding is required.
+- Helmet CSP remains disabled for the SPA; no broader CSP/header review was performed.
+- No browser-level login/redirect/refresh test.
+
+**Deployment requirements and rollback**
+- Set `NODE_ENV=production`, `DATABASE_URL` and the exact `APP_ORIGINS`, serve over HTTPS, apply the reviewed schema/migrations and constraints, then onboard the first owner through registration or a controlled provisioning process. Never rely on demo credentials.
+- Rollback: revert the checkpoint commit. Auth tables already existed in the Prisma schema; no destructive migration was added. No production database or deployment was touched in this batch.
+
 ## What was NOT re-verified this session
 
-- Application boots, migrations, runtime databases, screenshots, end-to-end tests for products other than gym test
+- Application boots, migrations, runtime databases, screenshots and end-to-end tests for products other than Gym, Restaurant and Event & Venue
 - Any production secrets, external accounts, paid services, deployments
 - Any application package installation
-- Current runtime status of the six remaining products referenced in the last commit message
-- Frontend build (pre-existing TypeScript config issues: baseUrl removed in TS 5.x, missing vite/client types — not related to auth implementation)
+- Current runtime status of the remaining products referenced in the last commit message
+- Restaurant frontend build (pre-existing TypeScript config issues: baseUrl removed in TS 5.x, missing vite/client types — not related to auth implementation); Event & Venue frontend build passed in this batch
 
 ## Immediate next action
 
-Stage 1 — Event Venue Management production authentication (next product in the 11-product order), beginning with source inspection and an isolated PostgreSQL baseline. Restaurant follow-ups: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
+Await the next product in the 11-product order (Inventory Management) for its Stage 1 authentication batch; do not start it in this turn. Event follow-ups: add a committed Prisma migration baseline, configure transactional email for password reset, move auth rate limiting/session cleanup to shared infrastructure, and add browser-level auth tests when a browser is available. Restaurant follow-ups remain: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
 
 ## Blockers
 
 - Team-management and shopping-web have no persistence by design (registry: none engine)
 - Team-management currently a lead-capture/portal (registry notes: "nothing is persisted yet")
 - Restaurant Management authentication is implemented and verified; remaining gaps are the pre-existing business-table bootstrap and browser-level UI testing
+- Event & Venue authentication is implemented and verified for production HTTP; remaining gaps are the lack of versioned Prisma migrations, transactional email for password reset, shared rate limiting/session cleanup and browser-level UI testing
 - Frontend typecheck/build has pre-existing TS config issues unrelated to backend auth
 - auth/credentials for freebuff OIDC, payment providers, and cloudflare/D1 are not available here; do not fabricate them
 

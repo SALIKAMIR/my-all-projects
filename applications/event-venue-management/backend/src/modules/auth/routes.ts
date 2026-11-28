@@ -22,6 +22,13 @@ const passwordSchema = z
 
 const authLimiter = rateLimit({ windowMs: 10 * 60 * 1000, max: 30 });
 
+/**
+ * A valid bcrypt hash used when the email is unknown, so a failed login costs the same
+ * work whether or not the account exists. This removes the obvious timing oracle that
+ * would otherwise let an attacker enumerate registered emails.
+ */
+const DUMMY_PASSWORD_HASH = '$2a$11$HVbAy1lbVdldnYPjc4OWRObqj/.HuLZRurxBQAX4PYSyU/LmiRy.i';
+
 authRouter.post(
   '/register',
   authLimiter,
@@ -90,8 +97,9 @@ authRouter.post(
       .parse(req.body);
 
     const user = await prisma.user.findUnique({ where: { email: body.email } });
-    // Constant-ish response regardless of which factor failed.
-    if (!user || !(await verifyPassword(body.password, user.passwordHash))) {
+    // Always perform one bcrypt comparison and return the same message for both failure modes.
+    const passwordMatches = await verifyPassword(body.password, user?.passwordHash ?? DUMMY_PASSWORD_HASH);
+    if (!user || !passwordMatches) {
       throw new ApiError(401, 'Email or password is incorrect.', 'INVALID_CREDENTIALS');
     }
 
@@ -137,6 +145,10 @@ authRouter.get(
 
     const session = await prisma.session.findUnique({ where: { tokenHash: hashToken(raw) } });
     if (!session || session.expiresAt.getTime() < Date.now()) {
+      if (session) {
+        await prisma.session.delete({ where: { id: session.id } }).catch(() => undefined);
+        clearSessionCookie(res);
+      }
       return res.json({ authenticated: false, csrfToken });
     }
     const loaded = await loadSessionUser(session.userId);
@@ -227,6 +239,8 @@ authRouter.post(
 
     let developmentResetUrl: string | null = null;
     if (user) {
+      // Only the newest link stays valid: issuing a reset invalidates earlier links.
+      await prisma.passwordResetToken.deleteMany({ where: { userId: user.id } });
       const token = randomToken(32);
       await prisma.passwordResetToken.create({
         data: {
@@ -272,7 +286,8 @@ authRouter.post(
         where: { id: record.userId },
         data: { passwordHash: await hashPassword(body.password) },
       }),
-      prisma.passwordResetToken.update({ where: { id: record.id }, data: { usedAt: new Date() } }),
+      // Every outstanding reset link becomes invalid after a successful reset.
+      prisma.passwordResetToken.deleteMany({ where: { userId: record.userId } }),
       prisma.session.deleteMany({ where: { userId: record.userId } }),
     ]);
     res.json({ ok: true });

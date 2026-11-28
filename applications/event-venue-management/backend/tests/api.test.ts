@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
 import type { Express } from 'express';
 import { prisma } from '../src/database/prisma.js';
+import { env } from '../src/config/env.js';
 
 /**
  * Integration coverage against the real PostgreSQL database and the real Express app.
@@ -119,6 +120,105 @@ describe('authentication, CSRF and sessions', () => {
     const me = await agent.get('/api/auth/session');
     expect(me.body.authenticated).toBe(true);
     expect(me.body.user.email).toBe(session.email);
+  });
+});
+
+describe('production authentication hardening', () => {
+  it('ignores identity headers when no session cookie is present', async () => {
+    const res = await request(app)
+      .get('/api/events')
+      .set('x-user-id', 'attacker-supplied-user')
+      .set('x-org-id', 'attacker-supplied-org')
+      .set('x-role', 'OWNER');
+    expect(res.status).toBe(401);
+    expect(res.body.error.code).toBe('UNAUTHORIZED');
+  });
+
+  it('issues a Secure, HttpOnly, SameSite session cookie in production and marks API responses no-store', async () => {
+    const previous = env.isProduction;
+    env.isProduction = true;
+    try {
+      const agent = request.agent(app);
+      const res = await agent.post('/api/auth/register').send({
+        organizationName: `QA secure ${stamp}`,
+        name: 'QA secure',
+        email: `qa-${stamp}-secure@essenziat.test`,
+        password: 'StrongPass123',
+      });
+      expect(res.status, JSON.stringify(res.body)).toBe(201);
+      createdOrgIds.push(res.body.organization.id);
+
+      const cookies = (res.headers['set-cookie'] as unknown as string[]) ?? [];
+      const sessionCookie = cookies.find((cookie) => cookie.startsWith(`${env.sessionCookie}=`));
+      expect(sessionCookie).toBeTruthy();
+      expect(sessionCookie).toMatch(/HttpOnly/i);
+      expect(sessionCookie).toMatch(/Secure/i);
+      expect(sessionCookie).toMatch(/SameSite=Lax/i);
+      expect(res.headers['cache-control']).toBe('no-store');
+    } finally {
+      env.isProduction = previous;
+    }
+  });
+
+  it('rejects login attempts from a hostile browser origin', async () => {
+    const session = await registerOrg('login-csrf');
+    const res = await request(app)
+      .post('/api/auth/login')
+      .set('Origin', 'http://evil.example')
+      .send({ email: session.email, password: session.password });
+    expect(res.status).toBe(403);
+  });
+
+  it('rejects a cookie-authenticated mutation from a hostile browser origin', async () => {
+    const session = await registerOrg('hostile-origin');
+    const res = await session.agent
+      .post('/api/venues')
+      .set('Origin', 'http://evil.example')
+      .set('x-csrf-token', session.csrf)
+      .send({ name: 'Hostile origin venue', capacity: 20 });
+    expect(res.status).toBe(403);
+    expect(res.body.error.code).toBe('FORBIDDEN');
+  });
+
+  it('expires sessions server-side and clears the cookie', async () => {
+    const session = await registerOrg('expiry');
+    await prisma.session.updateMany({ where: { userId: session.userId }, data: { expiresAt: new Date(Date.now() - 1000) } });
+
+    const me = await session.agent.get('/api/auth/session');
+    expect(me.status).toBe(200);
+    expect(me.body.authenticated).toBe(false);
+
+    const events = await session.agent.get('/api/events');
+    expect(events.status).toBe(401);
+  });
+
+  it('revokes access immediately when a membership is suspended', async () => {
+    const session = await registerOrg('suspended');
+    await prisma.membership.updateMany({
+      where: { userId: session.userId, orgId: session.orgId },
+      data: { status: 'SUSPENDED' },
+    });
+    const res = await session.agent.get('/api/events');
+    expect(res.status).toBe(403);
+  });
+
+  it('prevents a user from changing their own role', async () => {
+    const owner = await registerOrg('self-role');
+    const res = await owner.agent
+      .patch(`/api/team/${owner.userId}`)
+      .set('x-csrf-token', owner.csrf)
+      .send({ role: 'ADMIN' });
+    expect(res.status).toBe(400);
+    expect(res.body.error.message).toMatch(/own role/i);
+  });
+
+  it('deletes the server session on logout', async () => {
+    const session = await registerOrg('logout');
+    const out = await session.agent.post('/api/auth/logout').set('x-csrf-token', session.csrf);
+    expect(out.status).toBe(200);
+    expect(await prisma.session.count({ where: { userId: session.userId } })).toBe(0);
+    const me = await session.agent.get('/api/auth/session');
+    expect(me.body.authenticated).toBe(false);
   });
 });
 

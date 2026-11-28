@@ -7,6 +7,13 @@
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api';
 const ORG_STORAGE_KEY = 'essenziat.org';
 
+/**
+ * The CSRF token is kept in memory, never in localStorage. Every session/login
+ * response carries a fresh token, so a rename of CSRF_COOKIE_NAME on the server does
+ * not silently break mutations in the browser.
+ */
+let csrfToken: string | null = null;
+
 export class ApiError extends Error {
   status: number;
   code: string;
@@ -57,7 +64,7 @@ function buildQuery(query?: RequestOptions['query']) {
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {};
-  const csrf = readCookie('essenziat_csrf');
+  const csrf = csrfToken ?? readCookie('essenziat_csrf');
   if (csrf) headers['x-csrf-token'] = csrf;
   const orgId = getActiveOrgId();
   if (orgId) headers['x-org-id'] = orgId;
@@ -69,6 +76,7 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       method: options.method ?? 'GET',
       headers,
       credentials: 'include',
+      cache: 'no-store',
       body: options.formData ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
       signal: options.signal,
     });
@@ -81,6 +89,11 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   const isJson = response.headers.get('content-type')?.includes('application/json');
   const payload = isJson ? await response.json().catch(() => null) : null;
+
+  if (typeof payload?.csrfToken === 'string' && payload.csrfToken.length > 0) {
+    csrfToken = payload.csrfToken;
+  }
+  if (response.ok && path === '/auth/logout') csrfToken = null;
 
   if (!response.ok) {
     if (response.status === 401) {

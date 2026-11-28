@@ -6,7 +6,8 @@
  * from a fresh registration: new organizations start completely empty.
  *
  * Demo login: demo@essenziat.dev / DemoPass1234
- * Skip the demo workspace with SEED_DEMO_DATA=false.
+ * The demo workspace is development-only convenience: production never seeds it,
+ * even when a copied .env still contains SEED_DEMO_DATA=true.
  */
 import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
@@ -22,9 +23,12 @@ const at = (offsetDays: number, hour = 18) => {
 };
 const monthStart = (offset: number) => new Date(now.getFullYear(), now.getMonth() + offset, 1);
 
+const isProduction = process.env.NODE_ENV === 'production';
+const seedDemoData = !isProduction && process.env.SEED_DEMO_DATA !== 'false';
+
 async function main() {
-  if (process.env.SEED_DEMO_DATA === 'false') {
-    console.info('[seed] SEED_DEMO_DATA=false — skipping demo workspace.');
+  if (!seedDemoData) {
+    console.info('[seed] Demo workspace is disabled for this environment — nothing to do.');
     return;
   }
   const existing = await prisma.organization.findUnique({ where: { slug: 'northwind-events' } });
@@ -554,7 +558,7 @@ async function main() {
   });
 
   console.info('[seed] Demo workspace created.');
-  console.info('[seed] Sign in with demo@essenziat.dev / DemoPass1234');
+  if (!isProduction) console.info('[seed] Sign in with demo@essenziat.dev / DemoPass1234');
 }
 
 main()
