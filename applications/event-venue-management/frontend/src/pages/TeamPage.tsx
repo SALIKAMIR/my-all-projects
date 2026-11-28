@@ -225,7 +225,7 @@ export default function TeamPage() {
         open={inviteOpen}
         onClose={() => setInviteOpen(false)}
         title="Invite a team member"
-        description="No email provider is configured, so a temporary password is generated for you to share securely."
+        description="We'll email the invitation when email delivery is configured. If it is unavailable, a one-time temporary password is shown as a fallback for new accounts."
         footer={
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setInviteOpen(false)}>
@@ -244,7 +244,7 @@ export default function TeamPage() {
       >
         <div className="space-y-4">
           <InlineNotice tone="info">
-            Email delivery is not configured for this deployment. Share the generated password with your colleague directly; they should change it after first sign-in.
+            Invitations are emailed when this deployment has a transactional email provider configured. If delivery is unavailable, you can share the one-time temporary password securely.
           </InlineNotice>
           <Field label="Full name" required>
             <Input value={inviteDraft.name} onChange={(event) => setInviteDraft((draft) => ({ ...draft, name: event.target.value }))} />
@@ -283,33 +283,39 @@ export default function TeamPage() {
       >
         {inviteResult ? (
           <div className="space-y-4">
-            <InlineNotice tone="caution">
-              {inviteResult.inviteEmailSent ? 'An invitation email was sent.' : 'No invitation email was sent — share these credentials securely.'}
+            <InlineNotice tone={inviteResult.inviteEmailSent ? 'info' : 'caution'}>
+              {inviteResult.inviteEmailSent
+                ? `An invitation email was sent to ${inviteResult.email}.`
+                : inviteResult.temporaryPassword
+                  ? 'No invitation email was sent — share these credentials securely.'
+                  : 'No invitation email was sent. This person can sign in with their existing password.'}
             </InlineNotice>
-            <div className="rounded-lg border border-line bg-surface px-3.5 py-3">
-              <p className="eyebrow mb-1 flex items-center gap-1.5">
-                <KeyRound className="h-3 w-3" /> Temporary password
-              </p>
-              <div className="flex items-center justify-between gap-3">
-                <code className="font-mono text-[13px] text-ink">{inviteResult.temporaryPassword ?? 'Not generated'}</code>
-                {inviteResult.temporaryPassword ? (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    icon={<Copy className="h-3 w-3" />}
-                    onClick={() => {
-                      navigator.clipboard.writeText(inviteResult.temporaryPassword!).then(
-                        () => toast.success('Password copied'),
-                        () => toast.error('Could not copy to clipboard'),
-                      );
-                    }}
-                  >
-                    Copy
-                  </Button>
-                ) : null}
-              </div>
-            </div>
-            <p className="text-[11px] text-faint">This password is shown once. It cannot be retrieved later.</p>
+            {inviteResult.temporaryPassword ? (
+              <>
+                <div className="rounded-lg border border-line bg-surface px-3.5 py-3">
+                  <p className="eyebrow mb-1 flex items-center gap-1.5">
+                    <KeyRound className="h-3 w-3" /> Temporary password
+                  </p>
+                  <div className="flex items-center justify-between gap-3">
+                    <code className="font-mono text-[13px] text-ink">{inviteResult.temporaryPassword}</code>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={<Copy className="h-3 w-3" />}
+                      onClick={() => {
+                        navigator.clipboard.writeText(inviteResult.temporaryPassword!).then(
+                          () => toast.success('Password copied'),
+                          () => toast.error('Could not copy to clipboard'),
+                        );
+                      }}
+                    >
+                      Copy
+                    </Button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-faint">This password is shown once. It cannot be retrieved later.</p>
+              </>
+            ) : null}
           </div>
         ) : null}
       </Modal>

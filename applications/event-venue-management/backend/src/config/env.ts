@@ -98,7 +98,7 @@ export const env = {
   csrfCookie: process.env.CSRF_COOKIE_NAME ?? 'essenziat_csrf',
   sessionDays,
   passwordResetMinutes: Number(process.env.PASSWORD_RESET_TTL_MINUTES ?? 30),
-  /** Transactional email. `resend` sends real password-reset mail through the Resend API. */
+  /** Transactional email. `resend` sends password-reset and invitation mail through the Resend API. */
   emailProvider: emailProvider as 'resend' | 'none',
   resendApiKey,
   resendApiUrl,

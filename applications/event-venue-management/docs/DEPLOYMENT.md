@@ -34,7 +34,7 @@ Notes:
 
 - `APP_ORIGINS` is required in production and must contain the exact public origin(s), for example `https://app.your-domain.com` (no wildcard, no trailing slash). Startup fails closed if it is missing; the development localhost fallback is never used in production.
 - `APP_PUBLIC_URL` is the canonical origin used in password-reset emails. It must be one of the `APP_ORIGINS` origins; it defaults to the first one.
-- `EMAIL_PROVIDER=resend` enables password-reset email through Resend. Create a Resend API key, verify the sending domain, and set `EMAIL_FROM` to a sender on that domain. Keep `RESEND_API_KEY` in the host secret store, never in the repository or frontend bundle.
+- `EMAIL_PROVIDER=resend` enables password-reset and team-invitation email through Resend. Create a Resend API key, verify the sending domain, and set `EMAIL_FROM` to a sender on that domain. Keep `RESEND_API_KEY` in the host secret store, never in the repository or frontend bundle.
 - `RESEND_API_URL` is optional and exists for the isolated test harness. Leave it unset in production, where it defaults to `https://api.resend.com`; non-loopback HTTP URLs are rejected in production.
 - `UPLOADS_DIR` must exist, be writable by the API user and be backed up.
 - `LOG_RESET_LINKS` is development-only and is ignored in production, so reset links are never returned or logged there. Without an email provider, production does not create reset tokens; configure email before exposing self-service reset.
@@ -136,10 +136,11 @@ Set the public URL in `APP_ORIGINS` and, if using a custom proxy path, adjust th
 2. The login page loads over HTTPS and assets return the correct content types.
 3. Sign in with a real account; the session cookie is `HttpOnly`, `Secure`, `SameSite=Lax`.
 4. Request a password reset, confirm the email arrives from `EMAIL_FROM`, open the link, set a new password, and confirm the old password no longer works and the link cannot be reused.
-5. Create a venue, client and booking; confirm an overlapping booking is rejected with `409`.
-6. Record a manual payment and fetch its receipt.
-7. Upload a document; confirm it survives a process restart (persistent `UPLOADS_DIR`).
-8. Check the audit log and notifications.
+5. Invite a team member with a new address; confirm the invitation email arrives, the one-time password signs them in, and the response reports `inviteEmailSent: true` without returning the password. Then verify the fallback by making provider delivery fail or setting `EMAIL_PROVIDER=none` for a separate test account.
+6. Create a venue, client and booking; confirm an overlapping booking is rejected with `409`.
+7. Record a manual payment and fetch its receipt.
+8. Upload a document; confirm it survives a process restart (persistent `UPLOADS_DIR`).
+9. Check the audit log and notifications.
 
 ## 7. Backups and maintenance
 
@@ -161,7 +162,7 @@ These are intentionally not faked and must be configured before promising them t
 
 | Capability | Current state | To enable |
 | --- | --- | --- |
-| Team invitations | No email is sent; the API returns a one-time temporary password with `inviteEmailSent: false` | Add an invitation template and send it through the configured provider |
+| Operational notification emails | Booking, task, payment and weekly-digest preferences are stored, but those emails are not sent | Wire each template through the configured provider and honor preferences |
 | Card payments | Not configured; payments are recorded manually | Add a payment processor with webhooks and server-side verification |
 | Invoice PDFs | Not implemented; receipts are structured/printable | Add a PDF renderer and authenticated download route |
 | Object storage | Local disk | Replace the document storage adapter with S3-compatible storage |

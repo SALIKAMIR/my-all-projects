@@ -1,10 +1,12 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { prisma } from '../../database/prisma.js';
+import { env } from '../../config/env.js';
 import { auth, requireAuth, requirePermission, requireRole } from '../../middleware/auth.js';
 import { ApiError, asyncHandler } from '../../utils/http.js';
 import { hashPassword, randomToken } from '../../utils/crypto.js';
 import { writeAudit } from '../../utils/audit.js';
+import { isEmailConfigured, sendTeamInvitationEmail } from '../../utils/email.js';
 import { ROLE_PERMISSIONS } from '../../utils/permissions.js';
 
 export const teamRouter = Router();
@@ -74,6 +76,7 @@ teamRouter.post(
       })
       .parse(req.body);
 
+    const organization = await prisma.organization.findUnique({ where: { id: ctx.orgId }, select: { name: true } });
     const existing = await prisma.user.findUnique({ where: { email: body.email } });
     let temporaryPassword: string | null = null;
 
@@ -103,6 +106,26 @@ teamRouter.post(
       return target;
     });
 
+    let inviteEmailSent = false;
+    if (isEmailConfigured()) {
+      try {
+        await sendTeamInvitationEmail({
+          to: user.email,
+          name: user.name,
+          organizationName: organization?.name ?? 'your organization',
+          inviterName: ctx.user.name,
+          role: body.role,
+          signInUrl: `${env.appPublicUrl}/login`,
+          temporaryPassword,
+        });
+        inviteEmailSent = true;
+      } catch (error) {
+        // The member and invitation remain valid. The temporary password is returned
+        // below so the owner can share it through their own channel.
+        console.error('[team] Invitation email delivery failed:', (error as Error).message);
+      }
+    }
+
     await writeAudit({
       orgId: ctx.orgId,
       userId: ctx.userId,
@@ -110,14 +133,14 @@ teamRouter.post(
       entityType: 'membership',
       entityId: user.id,
       summary: `Added ${user.name} as ${body.role}`,
+      meta: { role: body.role, inviteEmailSent },
       ip: req.ip,
     });
     res.status(201).json({
       member: { userId: user.id, name: user.name, email: user.email, role: body.role },
-      // Email delivery is not configured in this deployment; the temporary password is
-      // returned exactly once so the owner can share it through their own channel.
-      temporaryPassword,
-      inviteEmailSent: false,
+      // Keep the one-time password as a fallback only when the email was not delivered.
+      temporaryPassword: inviteEmailSent ? null : temporaryPassword,
+      inviteEmailSent,
     });
   }),
 );

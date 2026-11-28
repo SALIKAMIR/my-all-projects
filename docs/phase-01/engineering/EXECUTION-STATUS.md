@@ -205,33 +205,34 @@ Checkpoint: this batch (scoped Event & Venue + programme documentation). Source 
 - Set `NODE_ENV=production`, `DATABASE_URL`, the exact `APP_ORIGINS` and `APP_PUBLIC_URL`, serve over HTTPS, apply the reviewed schema/migrations and constraints, then onboard the first owner through registration or a controlled provisioning process. Never rely on demo credentials. Configure Resend with `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, and a verified `EMAIL_FROM`.
 - Rollback: revert the checkpoint commit. Auth tables already existed in the Prisma schema; no destructive migration was added. No production database or deployment was touched in this batch.
 
-### Follow-up — transactional email for password reset (COMPLETE)
+### Follow-up — transactional email for password reset and invitations (COMPLETE)
 
-Resend is the configured transactional email provider. No live Resend account, API key or verified sending domain was available in this environment, so the full flow was verified against a local HTTP mock that the real Resend adapter called. External inbox delivery remains unverified.
+Resend is the configured transactional email provider for password reset and team invitations. No live Resend account, API key or verified sending domain was available in this environment, so delivery is verified against mocked/local HTTP providers. External inbox delivery remains unverified.
 
 **Implementation**
 - `backend/src/config/env.ts`: adds `EMAIL_PROVIDER` (`resend`/`none`), `RESEND_API_KEY`, `EMAIL_FROM`, `RESEND_API_URL` (defaults to `https://api.resend.com`) and `APP_PUBLIC_URL`. Production rejects a missing key/sender, a non-HTTPS non-loopback API URL, and a public URL whose origin is not in `APP_ORIGINS`.
-- `backend/src/utils/email.ts`: Resend HTTP adapter with a 10-second timeout, HTML and plain-text reset template, HTML escaping and explicit provider error handling. No SDK or new dependency was required.
+- `backend/src/utils/email.ts`: shared Resend HTTP transport with a 10-second timeout, HTML and plain-text password-reset and invitation templates, HTML escaping and explicit provider error handling. No SDK or new dependency was required.
 - `backend/src/modules/auth/routes.ts`: reset links use `APP_PUBLIC_URL`; delivery starts after the generic 200 response so provider latency is not added to the request; a failed send deletes the unusable token; reset URLs/tokens are never logged when the provider is configured. New requests invalidate older links, and production without a provider creates no reset token.
-- `frontend/src/pages/auth/ForgotPasswordPage.tsx`: shows inbox/expiry instructions when email is configured; the development-link panel appears only when delivery is disabled. `config/env.example`, README, architecture and deployment docs updated.
+- `backend/src/modules/team/routes.ts`: invitations are emailed after the membership transaction with the organization, inviter, role, sign-in URL and new-account temporary password. On success the API reports `inviteEmailSent: true` and withholds the password; on provider failure or no provider it reports `inviteEmailSent: false` and returns the one-time password fallback. Existing accounts receive an access notification without a new password.
+- `frontend/src/pages/TeamPage.tsx` and `SettingsPage.tsx`: invitation and email-delivery copy reflects provider-backed delivery and the fallback, instead of claiming no provider exists. `config/env.example`, README, architecture and deployment docs updated.
 
 **Verification evidence (this session)**
-- Fresh isolated PostgreSQL 18.6 database `essenziat_event_auth_test` with schema and constraints applied.
-- Backend tests: 21/21 PASS, including a mocked-Resend flow that asserts the provider payload, extracts the emailed token, resets the password, rejects the old password, accepts the new one, invalidates the pre-reset session, rejects token reuse and confirms token deletion, plus a provider-503 case that keeps the generic response and removes the token.
+- Backend tests: 24/24 PASS, including a mocked-Resend password-reset flow (payload, emailed token, reset, old-password rejection, session revocation, reuse rejection, token cleanup), a provider-503 cleanup case, and three invitation cases: successful new-account delivery with the password withheld from the API response, provider-503 fallback returning a working temporary password, and existing-account notification without issuing another password.
 - Frontend tests: 11/11 PASS; backend and frontend typechecks/builds PASS.
-- Production HTTP E2E: 34/34 PASS on the compiled server with a local Resend mock. Covered registration, generic forgot response, `emailDeliveryConfigured: true`, no development URL, provider authorization/content type/from/to/subject/text, HTML escaping of the recipient name, `APP_PUBLIC_URL` reset link, second-request token invalidation, successful reset, old/new password login checks, session revocation, token-reuse rejection, unknown-email no-send and no reset token/password in server logs.
+- Password-reset production HTTP E2E: 34/34 PASS on a compiled server with a local Resend mock (from the preceding batch). Its coverage includes provider payload/auth, reset-link origin, token invalidation, reset login checks, session revocation, reuse rejection and log hygiene.
+- Invitation production HTTP E2E: not run separately; invitation transport and route behavior are covered by the backend integration suite with mocked Resend. No live provider request was made.
 - Config fail-closed checks: `EMAIL_PROVIDER=resend` without `RESEND_API_KEY` is rejected; `APP_PUBLIC_URL` outside `APP_ORIGINS` is rejected.
 - Live Resend delivery: NOT EXECUTED. No real API key, verified domain or external inbox was available.
 
 **Remaining limitations**
 - A real Resend account, verified sending domain and live inbox were not available; external delivery and bounce handling remain unverified. Set `RESEND_API_KEY` and a verified `EMAIL_FROM`, then test first with the Resend account owner's address.
-- Team invitations still return a one-time temporary password and are not emailed; only password reset uses the provider.
-- Email delivery runs in-process after the HTTP response. A multi-instance deployment should move it to a durable queue if guaranteed delivery matters.
+- Invitations to existing accounts have no temporary-password fallback because no new password is issued; if delivery fails, the member is still added and the API reports `inviteEmailSent: false`.
+- Email delivery runs in-process. Password reset is sent after the response; invitation delivery is awaited so the API can report success. A multi-instance deployment should move both to a durable queue if guaranteed delivery matters.
 - No browser click-through was performed; the API flow and frontend build were verified, but the rendered forgot/reset pages were not clicked.
 
 **Deployment requirements and rollback**
 - Set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY` in the host secret store, `EMAIL_FROM` on a verified Resend domain, and `APP_PUBLIC_URL` matching an allowed origin. Leave `RESEND_API_URL` unset in production; keep `LOG_RESET_LINKS=false`.
-- Verify real delivery and the reset link before exposing self-service reset. Rollback by setting `EMAIL_PROVIDER=none` (password reset stops creating tokens) or reverting the checkpoint commit. No production email account, database or deployment was touched.
+- Verify real delivery for both a password reset and a new-account invitation before exposing self-service flows. Rollback by setting `EMAIL_PROVIDER=none` (password reset stops creating tokens and invitations use the temporary-password fallback) or reverting the checkpoint commit. No production email account, database or deployment was touched.
 
 ## What was NOT re-verified this session
 
@@ -243,14 +244,14 @@ Resend is the configured transactional email provider. No live Resend account, A
 
 ## Immediate next action
 
-Await the next product in the 11-product order (Inventory Management) for its Stage 1 authentication batch; do not start it in this turn. Event follow-ups: verify live Resend delivery with a real key and verified domain, add a committed Prisma migration baseline, wire team invitations to the provider, move auth rate limiting/session cleanup and email delivery to shared/durable infrastructure, and add browser-level auth tests when a browser is available. Restaurant follow-ups remain: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
+Await the next product in the 11-product order (Inventory Management) for its Stage 1 authentication batch; do not start it in this turn. Event follow-ups: verify live Resend delivery for password reset and invitations with a real key and verified domain, add a committed Prisma migration baseline, move auth rate limiting/session cleanup and email delivery to shared/durable infrastructure, and add browser-level auth tests when a browser is available. Restaurant follow-ups remain: exercise POS/kitchen/billing/inventory E2E once their business tables exist, and add browser-level auth tests when a browser is available.
 
 ## Blockers
 
 - Team-management and shopping-web have no persistence by design (registry: none engine)
 - Team-management currently a lead-capture/portal (registry notes: "nothing is persisted yet")
 - Restaurant Management authentication is implemented and verified; remaining gaps are the pre-existing business-table bootstrap and browser-level UI testing
-- Event & Venue authentication is implemented and verified for production HTTP; remaining gaps are live Resend verification with a real key/domain, versioned Prisma migrations, team-invitation email, shared rate limiting/session cleanup and browser-level UI testing
+- Event & Venue authentication is implemented and verified for production HTTP; remaining gaps are live Resend verification with a real key/domain, versioned Prisma migrations, shared rate limiting/session cleanup and browser-level UI testing
 - Frontend typecheck/build has pre-existing TS config issues unrelated to backend auth
 - auth/credentials for freebuff OIDC, payment providers, and cloudflare/D1 are not available here; do not fabricate them
 

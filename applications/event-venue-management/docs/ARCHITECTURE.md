@@ -61,7 +61,7 @@ Every business table carries `orgId` with `onDelete: Cascade`; every query filte
 4. CSRF uses a readable `essenziat_csrf` cookie and required `x-csrf-token` header (double-submit), compared in constant time. Every unsafe request with a browser `Origin`/`Referer` must also match `APP_ORIGINS`, including login/register, which prevents login CSRF; requests without a session cookie skip only the double-submit token.
 5. Auth endpoints are rate-limited (in-memory, per IP) for login/register/forgot-password. For multi-instance deployments move this counter to shared storage.
 6. Password change revokes all other sessions for the user. Password reset tokens are single-use, hashed, and every outstanding token is deleted after a successful reset or a newer reset request. Production always refuses to expose reset links, even when `LOG_RESET_LINKS=true` is present.
-7. Password-reset email is sent through Resend when `EMAIL_PROVIDER=resend`. `utils/email.ts` posts the HTML/text message to the Resend API; delivery starts after the generic 200 response so provider latency is not added to the request, and a failed send removes the unusable token. Reset links use `APP_PUBLIC_URL`.
+7. Password-reset and team-invitation email are sent through Resend when `EMAIL_PROVIDER=resend`. `utils/email.ts` posts HTML/text messages to the Resend API. Reset delivery starts after the generic 200 response so provider latency is not added to the request, and a failed send removes the unusable token. Invitation delivery is awaited so the API can report `inviteEmailSent`; a new account's one-time temporary password is returned only when delivery is unavailable or fails. Both flows use `APP_PUBLIC_URL` for links.
 8. Production requires explicit `APP_ORIGINS` (no localhost fallback, no wildcard) and `APP_PUBLIC_URL` must be one of those origins; startup fails if either is invalid. API responses are `Cache-Control: no-store`; unknown `/api/*` paths return JSON 404 rather than the SPA. Demo seeding and demo credentials are development-only.
 
 ### Role permissions
@@ -128,5 +128,5 @@ Important domain endpoints:
 - Uploads use local disk; a multi-instance deployment needs shared/object storage.
 - Auth rate limiting is per process (move to Redis/Postgres for horizontal scaling).
 - Invoice PDFs are not generated server-side; receipts are printable from structured data.
-- Password-reset email uses Resend; team invitations are not yet emailed and still return a one-time temporary password. Provider delivery runs in-process after the response, so a multi-instance deployment should move it to a durable queue if guaranteed delivery matters.
+- Password-reset and team-invitation email use Resend. Invitations to existing accounts have no temporary-password fallback because no new password is issued; if delivery fails, the member is still added and the API reports `inviteEmailSent: false`. Provider delivery runs in-process, so a multi-instance deployment should move it to a durable queue if guaranteed delivery matters.
 - The visual reference was not supplied, so the monochrome editorial design is an intentional approximation.

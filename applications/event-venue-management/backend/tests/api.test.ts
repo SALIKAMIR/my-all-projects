@@ -359,6 +359,154 @@ describe('password reset email failure', () => {
   });
 });
 
+describe('team invitation email delivery', () => {
+  function configureTestEmail() {
+    const previous = {
+      emailProvider: env.emailProvider,
+      resendApiKey: env.resendApiKey,
+      resendApiUrl: env.resendApiUrl,
+      emailFrom: env.emailFrom,
+      appPublicUrl: env.appPublicUrl,
+    };
+    env.emailProvider = 'resend';
+    env.resendApiKey = 're_test_key';
+    env.resendApiUrl = 'http://127.0.0.1:4410';
+    env.emailFrom = 'ESSENZIAT <no-reply@example.test>';
+    env.appPublicUrl = 'http://127.0.0.1:4401';
+    return previous;
+  }
+
+  it('emails a new invitation and withholds the temporary password on success', async () => {
+    const owner = await registerOrg('invite-email');
+    const invitedEmail = `qa-${stamp}-invited-email@essenziat.test`;
+    const previous = configureTestEmail();
+    const requests: { url: string; authorization: string; body: Record<string, unknown> }[] = [];
+    const fetchMock = vi.fn(async (input: string | URL, init?: RequestInit) => {
+      requests.push({
+        url: String(input),
+        authorization: String((init?.headers as Record<string, string> | undefined)?.Authorization ?? ''),
+        body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+      });
+      return new Response(JSON.stringify({ id: 'invite_email_1' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const invite = await owner.agent
+        .post('/api/team')
+        .set('x-csrf-token', owner.csrf)
+        .send({ name: 'Invited Person', email: invitedEmail, role: 'VIEWER' });
+      expect(invite.status, JSON.stringify(invite.body)).toBe(201);
+      expect(invite.body.inviteEmailSent).toBe(true);
+      expect(invite.body.temporaryPassword).toBeNull();
+
+      for (let attempt = 0; attempt < 50 && requests.length === 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(requests).toHaveLength(1);
+      expect(requests[0].url).toBe('http://127.0.0.1:4410/emails');
+      expect(requests[0].authorization).toBe('Bearer re_test_key');
+      expect(requests[0].body.to).toEqual([invitedEmail]);
+      expect(requests[0].body.from).toBe('ESSENZIAT <no-reply@example.test>');
+      expect(requests[0].body.subject).toContain(`QA invite-email ${stamp}`);
+      expect(requests[0].body.subject).toMatch(/invited/i);
+      expect(requests[0].body.text).toContain('Invited Person');
+      expect(requests[0].body.text).toContain('Viewer');
+      expect(requests[0].body.text).toContain('http://127.0.0.1:4401/login');
+      expect(requests[0].body.html).toContain('Temporary password');
+
+      const temporaryPassword = String(requests[0].body.text).match(/Temporary password: (\S+)/)?.[1];
+      expect(temporaryPassword).toBeTruthy();
+      expect(JSON.stringify(invite.body)).not.toContain(temporaryPassword as string);
+
+      const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: invitedEmail, password: temporaryPassword });
+      expect(login.status, JSON.stringify(login.body)).toBe(200);
+    } finally {
+      Object.assign(env, previous);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('keeps the temporary password fallback when provider delivery fails', async () => {
+    const owner = await registerOrg('invite-email-fail');
+    const invitedEmail = `qa-${stamp}-invite-fail@essenziat.test`;
+    const previous = configureTestEmail();
+    const fetchMock = vi.fn(
+      async () =>
+        new Response(JSON.stringify({ message: 'provider unavailable' }), {
+          status: 503,
+          headers: { 'content-type': 'application/json' },
+        }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const invite = await owner.agent
+        .post('/api/team')
+        .set('x-csrf-token', owner.csrf)
+        .send({ name: 'Fallback Person', email: invitedEmail, role: 'OPERATIONS_STAFF' });
+      expect(invite.status, JSON.stringify(invite.body)).toBe(201);
+      expect(invite.body.inviteEmailSent).toBe(false);
+      expect(invite.body.temporaryPassword).toBeTruthy();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+
+      const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: invitedEmail, password: invite.body.temporaryPassword });
+      expect(login.status, JSON.stringify(login.body)).toBe(200);
+    } finally {
+      Object.assign(env, previous);
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it('notifies an existing account without issuing another temporary password', async () => {
+    const owner = await registerOrg('invite-existing-owner');
+    const existing = await registerOrg('invite-existing-user');
+    const previous = configureTestEmail();
+    const requests: { body: Record<string, unknown> }[] = [];
+    const fetchMock = vi.fn(async (_input: string | URL, init?: RequestInit) => {
+      requests.push({ body: JSON.parse(String(init?.body)) as Record<string, unknown> });
+      return new Response(JSON.stringify({ id: 'invite_email_existing' }), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    try {
+      const invite = await owner.agent
+        .post('/api/team')
+        .set('x-csrf-token', owner.csrf)
+        .send({ name: 'Existing User', email: existing.email, role: 'VIEWER' });
+      expect(invite.status, JSON.stringify(invite.body)).toBe(201);
+      expect(invite.body.inviteEmailSent).toBe(true);
+      expect(invite.body.temporaryPassword).toBeNull();
+
+      for (let attempt = 0; attempt < 50 && requests.length === 0; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      expect(requests).toHaveLength(1);
+      expect(requests[0].body.to).toEqual([existing.email]);
+      expect(requests[0].body.text).toContain('Sign in with your existing password');
+      expect(requests[0].body.text).not.toContain('Temporary password:');
+
+      const login = await request(app)
+        .post('/api/auth/login')
+        .send({ email: existing.email, password: existing.password });
+      expect(login.status, JSON.stringify(login.body)).toBe(200);
+    } finally {
+      Object.assign(env, previous);
+      vi.unstubAllGlobals();
+    }
+  });
+});
+
 describe('organization isolation', () => {
   it('never exposes one organization’s records to another', async () => {
     const alpha = await registerOrg('alpha');

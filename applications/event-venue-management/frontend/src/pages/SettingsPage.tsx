@@ -360,11 +360,11 @@ export default function SettingsPage() {
           <Card>
             <CardHeader title="Email delivery" subtitle="Current deployment capability" />
             <CardBody className="space-y-3">
-              <InlineNotice tone="caution">
-                No email provider is configured. Preferences are stored, but outbound email will not be delivered until a provider is connected.
+              <InlineNotice tone="info">
+                Password reset and team invitation emails are delivered when this deployment has a transactional email provider configured.
               </InlineNotice>
               <p className="text-[11.5px] leading-relaxed text-muted">
-                In-app notifications remain fully functional. Invitations generate a one-time temporary password instead of an email.
+                In-app notifications remain fully functional. New accounts fall back to a one-time temporary password when email cannot be delivered; existing accounts use their current password. Booking, task, payment and weekly digest emails are not sent yet.
               </p>
               <Button
                 variant="secondary"

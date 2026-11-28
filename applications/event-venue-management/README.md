@@ -135,8 +135,8 @@ The demo organization (**Northwind Events**) is seeded with realistic venues, cl
 npm test
 ```
 
-- **API (11 tests):** health, registration/session, CSRF rejection, login, cross-organization isolation, `x-org-id` spoof rejection, viewer RBAC, booking conflicts and capacity, payments/receipts/voiding, finance summary.
-- **Frontend (9 tests):** Decimal/currency/date formatting and status badge rendering.
+- **API (24 tests):** health, registration/session, CSRF rejection, login, password-reset delivery and failure cleanup, team-invitation delivery and temporary-password fallback, cross-organization isolation, `x-org-id` spoof rejection, viewer RBAC, booking conflicts and capacity, payments/receipts/voiding, finance summary.
+- **Frontend (11 tests):** API transport, formatting and status badge rendering.
 
 ### End-to-end
 
@@ -162,7 +162,7 @@ All backend configuration lives in `app/backend/.env` (see `config/env.example`)
 | `PORT` | `4000` | Overridden by the dev orchestrator |
 | `APP_ORIGINS` | localhost origins | Comma-separated CORS and CSRF origins; required in production |
 | `APP_PUBLIC_URL` | first `APP_ORIGINS` entry | Canonical origin used in emailed reset links |
-| `EMAIL_PROVIDER` | `none` | Set to `resend` to deliver password-reset email |
+| `EMAIL_PROVIDER` | `none` | Set to `resend` to deliver password-reset and invitation email |
 | `RESEND_API_KEY` | — | Required when `EMAIL_PROVIDER=resend` |
 | `EMAIL_FROM` | — | Verified Resend sender, e.g. `ESSENZIAT <no-reply@your-domain.com>` |
 | `RESEND_API_URL` | `https://api.resend.com` | Test-only override for a local mock; production requires HTTPS |
@@ -178,7 +178,7 @@ All backend configuration lives in `app/backend/.env` (see `config/env.example`)
 
 This deployment intentionally contains **no fabricated integrations**:
 
-- **Email:** password reset supports Resend (`EMAIL_PROVIDER=resend`). Without a provider, development logs reset links and production does not create them. Team invitations still return a one-time temporary password with `inviteEmailSent: false`; the provider is not yet wired to invitations.
+- **Email:** password reset and team invitations support Resend (`EMAIL_PROVIDER=resend`). Invitations email a sign-in link and, for new accounts, a one-time temporary password; when delivery is unavailable or fails, the API returns that password as the fallback. Without a provider, development logs reset links and invitations use the temporary-password fallback. Booking, task, payment and weekly-digest emails are not sent yet.
 - **Payments:** payments are recorded **manually** (cash, bank transfer, card, cheque, other). There is no card processor and no fake “payment succeeded” state.
 - **Documents:** stored on the API host’s local disk through `UPLOADS_DIR`. Use a persistent volume or replace the storage adapter with object storage for multi-instance deployments.
 - **Invoice PDF:** receipts are available from the API (`GET /api/finance/payments/:id/receipt`) and printable in the UI; server-side invoice PDF generation is not implemented.
