@@ -1,12 +1,14 @@
 import { useEffect, useRef } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { X } from 'lucide-react';
-import { NAVIGATION_GROUPS } from './navigation';
+import { NAV_MODULES, findNavModule } from './navigation';
 
 /** Mobile navigation drawer with Escape-to-close, focus containment and focus restore. */
 export default function MobileDrawer({ onClose }: { onClose: () => void }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLElement | null>(null);
+  const { pathname } = useLocation();
+  const activeModule = findNavModule(pathname);
 
   useEffect(() => {
     closeRef.current?.focus();
@@ -58,7 +60,7 @@ export default function MobileDrawer({ onClose }: { onClose: () => void }) {
             </div>
             <div>
               <div className="brand-name">ESSENZIAT</div>
-              <div className="brand-tag">AURORA GLASS</div>
+              <div className="brand-tag">RETAIL INTELLIGENCE</div>
             </div>
           </div>
           <button ref={closeRef} type="button" className="icon-btn" onClick={onClose} aria-label="Close navigation menu">
@@ -66,26 +68,23 @@ export default function MobileDrawer({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        {NAVIGATION_GROUPS.map((group) => (
-          <div key={group.title}>
-            <div className="drawer-section">{group.title}</div>
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  end={item.to === '/'}
-                  className={({ isActive }) => `rail-link ${isActive ? 'active' : ''}`}
-                  onClick={onClose}
-                >
-                  <Icon aria-hidden="true" />
-                  <span className="rail-label">{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </div>
-        ))}
+        <div className="drawer-section">Modules</div>
+        {NAV_MODULES.map((module) => {
+          const Icon = module.icon;
+          const isActive = activeModule?.id === module.id;
+          return (
+            <NavLink
+              key={module.id}
+              to={module.to}
+              end={module.to === '/'}
+              className={`rail-link ${isActive ? 'active' : ''}`}
+              onClick={onClose}
+            >
+              <Icon aria-hidden="true" />
+              <span className="rail-label">{module.label}</span>
+            </NavLink>
+          );
+        })}
       </nav>
     </div>
   );

@@ -1,0 +1,199 @@
+/* --------------------------------------------------------------------------
+   MODALS & OVERLAYS — LEVEL 4
+   -------------------------------------------------------------------------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(12px, 3vw, 28px);
+  background: var(--scrim);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  animation: fade-in var(--motion-base) var(--ease-out) both;
+}
+
+.modal {
+  position: relative;
+  width: 100%;
+  max-width: 680px;
+  max-height: min(88vh, 900px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-xl);
+  border: 1px solid var(--glass-border-strong);
+  background:
+    linear-gradient(170deg, rgba(255, 255, 255, 0.075), rgba(255, 255, 255, 0.015) 42%),
+    rgba(24, 27, 44, 0.94);
+  backdrop-filter: blur(var(--blur-4)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-4)) saturate(140%);
+  box-shadow: var(--shadow-3);
+  animation: scale-in var(--motion-overlay) var(--ease-out) both;
+  overflow: hidden;
+}
+.modal.sm {
+  max-width: 440px;
+}
+.modal.lg {
+  max-width: 900px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 17px 22px;
+  border-bottom: 1px solid var(--glass-border-soft);
+}
+
+.modal-body {
+  padding: 20px 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--glass-border-soft);
+  background: rgba(255, 255, 255, 0.02);
+}
+
+.modal-close {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background var(--motion-micro) var(--ease-soft), color var(--motion-micro) var(--ease-soft);
+}
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* --------------------------------------------------------------------------
+   TOASTS
+   -------------------------------------------------------------------------- */
+
+.toast-stack {
+  position: fixed;
+  right: clamp(12px, 2vw, 26px);
+  bottom: clamp(12px, 2vw, 26px);
+  z-index: 140;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: min(380px, calc(100vw - 24px));
+  pointer-events: none;
+}
+
+.toast {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 13px;
+  border: 1px solid var(--glass-border);
+  background:
+    linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(255, 255, 255, 0.02)),
+    rgba(26, 29, 47, 0.94);
+  backdrop-filter: blur(var(--blur-3)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-3)) saturate(140%);
+  box-shadow: var(--shadow-2);
+  color: var(--text-main);
+  font-size: 12.5px;
+  line-height: 1.45;
+  animation: slide-in-right var(--motion-overlay) var(--ease-out) both;
+  pointer-events: auto;
+}
+
+.toast.tone-emerald svg {
+  color: var(--teal);
+}
+.toast.tone-rose svg {
+  color: var(--rose);
+}
+.toast.tone-cyan svg,
+.toast.tone-violet svg {
+  color: #b4a9ff;
+}
+
+/* --------------------------------------------------------------------------
+   ACTIVITY FEED
+   -------------------------------------------------------------------------- */
+
+.activity-item {
+  display: flex;
+  gap: 11px;
+  padding: 11px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+.activity-item:last-child {
+  border-bottom: none;
+}
+
+.activity-dot {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
+  border-radius: 9px;
+  background: rgba(var(--violet-rgb), 0.14);
+  border: 1px solid rgba(var(--violet-rgb), 0.22);
+  color: #c4bbff;
+}
+
+.activity-text {
+  font-size: 12.5px;
+  color: var(--text-main);
+  line-height: 1.5;
+}
+
+.activity-time {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-subtle);
+  margin-top: 3px;
+}
+
+/* --------------------------------------------------------------------------
+   GRID LAYOUTS
+   -------------------------------------------------------------------------- */
+
+.cols-2 {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: clamp(14px, 1.4vw, 20px);
+}
+.cols-2-even {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(14px, 1.4vw, 20px);
+}
+.cols-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(14px, 1.4vw, 20px);
+}
+.card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 14px;
+}

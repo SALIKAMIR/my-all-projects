@@ -6,6 +6,34 @@ import { SCHEMA_SQL } from './schema.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
+// Batch 3 tables are additive. Running this SQL on every startup upgrades
+// existing databases without touching rows that predate batch allocation.
+export const BATCH_INTEGRITY_SQL = `
+  CREATE TABLE IF NOT EXISTS sale_item_batches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    sale_item_id INTEGER NOT NULL REFERENCES sale_items(id) ON DELETE CASCADE,
+    batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE RESTRICT,
+    quantity INTEGER NOT NULL,
+    unit_cost REAL NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_sale_item_batches_item ON sale_item_batches(sale_item_id);
+  CREATE INDEX IF NOT EXISTS idx_sale_item_batches_batch ON sale_item_batches(batch_id);
+  CREATE TABLE IF NOT EXISTS return_item_batches (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    return_item_id INTEGER NOT NULL REFERENCES return_items(id) ON DELETE CASCADE,
+    batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE RESTRICT,
+    quantity INTEGER NOT NULL,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  );
+  CREATE INDEX IF NOT EXISTS idx_return_item_batches_item ON return_item_batches(return_item_id);
+  CREATE INDEX IF NOT EXISTS idx_return_item_batches_batch ON return_item_batches(batch_id);
+`;
+
+export function ensureBatchIntegritySchema() {
+  db.exec(BATCH_INTEGRITY_SQL);
+}
+
 // NEXUS_DB_PATH is the documented binding (platform/integration/registry.json).
 // Honouring it keeps tests and alternative deployments off the live data file.
 export const DB_FILE = process.env.NEXUS_DB_PATH
@@ -40,7 +68,13 @@ export function tx(fn) {
 }
 
 export function migrate() {
-db.exec(SCHEMA_SQL);
+  db.exec(SCHEMA_SQL);
+  ensureBatchIntegritySchema();
+
+  // Columns added after the original schema; CREATE TABLE IF NOT EXISTS cannot add them.
+  ensureColumn('sales', 'warehouse_id', 'INTEGER REFERENCES warehouses(id) ON DELETE SET NULL');
+  ensureColumn('purchases', 'warehouse_id', 'INTEGER REFERENCES warehouses(id) ON DELETE SET NULL');
+  ensureColumn('batches', 'updated_at', "TEXT NOT NULL DEFAULT ''");
 
   // handle legacy sales table that still has 'tax' column
   try {
@@ -73,6 +107,11 @@ db.exec(SCHEMA_SQL);
     // table may already have been migrated; ignore
   }
 
+  // Re-apply because the legacy sales rebuild above recreates the table.
+  ensureColumn('sales', 'warehouse_id', 'INTEGER REFERENCES warehouses(id) ON DELETE SET NULL');
+  ensureColumn('purchases', 'warehouse_id', 'INTEGER REFERENCES warehouses(id) ON DELETE SET NULL');
+  ensureColumn('batches', 'updated_at', "TEXT NOT NULL DEFAULT ''");
+
   // seed default company settings
   try {
     db.prepare(`INSERT OR IGNORE INTO company_settings (key, value) VALUES ('company_name', 'Fabric Bazaar')`).run();
@@ -84,7 +123,16 @@ db.exec(SCHEMA_SQL);
   } catch { /* already seeded */ }
 }
 
-export function logActivity({ action, entity, entityId = null, details = '', tone = 'cyan' }) {
+function ensureColumn(table, column, definition) {
+  try {
+    const exists = db.prepare(`SELECT name FROM pragma_table_info('${table}') WHERE name = ?`).get(column);
+    if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  } catch {
+    // A schema created in the same run may already contain the column.
+  }
+}
+
+export function logActivity({ action, entity, entityId = null, details = '', tone = 'cyan', actor = 'operator' }) {
   run(
     'INSERT INTO activity (action, entity, entity_id, details, tone) VALUES (?, ?, ?, ?, ?)',
     action, entity, entityId, details, tone,
@@ -95,7 +143,7 @@ export function logActivity({ action, entity, entityId = null, details = '', ton
       action,
       entity,
       String(entityId || ''),
-      'operator',
+      actor,
       details,
       null,
       null

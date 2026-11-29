@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { Banknote, CreditCard, Minus, Plus, Receipt, ScanLine, ShoppingCart, Smartphone, Trash2, Wallet, X } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { Banknote, CreditCard, Minus, Plus, Receipt, ScanLine, ShoppingCart, Smartphone, Wallet, X } from 'lucide-react';
 
 const INDIAN_STATES = [
   { value: '', label: '— select state —' },
@@ -61,6 +61,7 @@ export default function PointOfSale() {
   const toast = useToast();
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('');
+  const [warehouseId, setWarehouseId] = useState('');
   const [cart, setCart] = useState<CartLine[]>([]);
   const [customer, setCustomer] = useState('');
   const [payment, setPayment] = useState('card');
@@ -79,7 +80,30 @@ export default function PointOfSale() {
     [search, category],
   );
   const { data: categories } = useApi(() => api.categories(), []);
+  const { data: warehouses } = useApi(() => api.warehouses({ limit: 50 }), []);
+  const { data: warehouseProducts, reload: reloadWarehouseStock } = useApi(
+    () => (warehouseId ? api.warehouse(Number(warehouseId)) : Promise.resolve(null)),
+    [warehouseId],
+  );
   const { data: salesData, reload: reloadSales } = useApi(() => api.sales(8), []);
+
+  useEffect(() => {
+    if (warehouseId || !warehouses?.items?.length) return;
+    setWarehouseId(String(warehouses.items[0].id));
+  }, [warehouses, warehouseId]);
+
+  useEffect(() => {
+    setCart([]);
+  }, [warehouseId]);
+
+  const availableByProduct = useMemo(() => {
+    const map = new Map<number, number>();
+    for (const item of warehouseProducts?.products ?? []) map.set(item.product_id, Number(item.stock) || 0);
+    return map;
+  }, [warehouseProducts]);
+
+  const availableFor = (product: Product) =>
+    warehouseProducts ? availableByProduct.get(product.id) ?? 0 : product.stock;
 
   const totals = useMemo(() => {
     const subtotal = cart.reduce((sum, line) => sum + line.product.sell_price * line.qty, 0);
@@ -108,15 +132,16 @@ export default function PointOfSale() {
   }, [cart, discount, cessAmount, customerType, customerGstin, tcsRate, tdsAmount]);
 
   const addToCart = (product: Product) => {
-    if (product.stock <= 0) {
-      toast.push(`${product.name} is out of stock`, 'error');
+    const available = availableFor(product);
+    if (available <= 0) {
+      toast.push(`${product.name} is out of stock in this warehouse`, 'error');
       return;
     }
     setCart((prev) => {
       const existing = prev.find((line) => line.product.id === product.id);
       if (existing) {
-        if (existing.qty + 1 > product.stock) {
-          toast.push(`Only ${product.stock} units available`, 'error');
+        if (existing.qty + 1 > available) {
+          toast.push(`Only ${available} units available in this warehouse`, 'error');
           return prev;
         }
         return prev.map((line) => (line.product.id === product.id ? { ...line, qty: line.qty + 1 } : line));
@@ -131,8 +156,9 @@ export default function PointOfSale() {
         .map((line) => {
           if (line.product.id !== id) return line;
           const next = line.qty + delta;
-          if (next > line.product.stock) {
-            toast.push(`Only ${line.product.stock} units available`, 'error');
+          const available = availableFor(line.product);
+          if (next > available) {
+            toast.push(`Only ${available} units available in this warehouse`, 'error');
             return line;
           }
           return { ...line, qty: next };
@@ -146,10 +172,15 @@ export default function PointOfSale() {
       toast.push('Cart is empty', 'error');
       return;
     }
+    if (!warehouseId) {
+      toast.push('Select a warehouse before checkout', 'error');
+      return;
+    }
     setCheckingOut(true);
     try {
       const sale = await api.createSale({
         customer_name: customer || 'Walk-in',
+        warehouse_id: Number(warehouseId),
         customer_gstin: customerGstin || '',
         customer_type: customerType,
         shipping_state: shippingState || '',
@@ -170,6 +201,7 @@ export default function PointOfSale() {
       setDiscount('0');
       reload();
       reloadSales();
+      reloadWarehouseStock();
     } catch (err) {
       toast.push(err instanceof Error ? err.message : 'Checkout failed', 'error');
     } finally {
@@ -198,12 +230,19 @@ export default function PointOfSale() {
             sub="tap a tile to add it to the basket"
             tone="emerald"
             actions={
-              <select className="select" style={{ width: 168, height: 32 }} value={category} onChange={(e) => setCategory(e.target.value)}>
-                <option value="">All categories</option>
-                {(categories?.items ?? []).map((c) => (
-                  <option key={c.id} value={c.id}>{c.name}</option>
-                ))}
-              </select>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <select className="select" style={{ width: 190, height: 32 }} value={warehouseId} onChange={(e) => setWarehouseId(e.target.value)} title="Selling warehouse">
+                  {(warehouses?.items ?? []).map((warehouse) => (
+                    <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
+                  ))}
+                </select>
+                <select className="select" style={{ width: 160, height: 32 }} value={category} onChange={(e) => setCategory(e.target.value)}>
+                  <option value="">All categories</option>
+                  {(categories?.items ?? []).map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
             }
           >
             <div className="search" style={{ maxWidth: '100%', marginBottom: 14 }}>
@@ -220,17 +259,19 @@ export default function PointOfSale() {
             {loading && !productData ? <SkeletonRows rows={4} height={86} /> : null}
 
             <div className="pos-products">
-              {(productData?.items ?? []).map((product) => (
+              {(productData?.items ?? []).map((product) => {
+                const available = availableFor(product);
+                return (
                 <button
                   key={product.id}
                   className="pos-tile tone-emerald"
-                  disabled={product.stock <= 0}
+                  disabled={available <= 0}
                   onClick={() => addToCart(product)}
                 >
                   <div className="between">
                     <span style={{ fontSize: 18 }}>{product.emoji}</span>
-                    <Badge tone={product.stock <= 0 ? 'rose' : product.stock <= product.reorder_level ? 'amber' : 'emerald'}>
-                      {product.stock <= 0 ? 'out' : `${product.stock} left`}
+                    <Badge tone={available <= 0 ? 'rose' : available <= product.reorder_level ? 'amber' : 'emerald'}>
+                      {available <= 0 ? 'out' : `${available} left`}
                     </Badge>
                   </div>
                   <div className="pos-tile-name">{product.name}</div>
@@ -239,7 +280,8 @@ export default function PointOfSale() {
                     <span className="dim mono" style={{ fontSize: 10 }}>{product.sku}</span>
                   </div>
                 </button>
-              ))}
+                );
+              })}
             </div>
             {productData && productData.items.length === 0 ? (
               <Empty icon={<ShoppingCart size={20} />} title="No products match this search" />

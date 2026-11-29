@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { all, get, run, tx } from '../../db.js';
 import { logActivity } from '../../db.js';
-import { bad, notFound, num, nowSql, round2, str } from '../../utils.js';
+import { actorOf, bad, notFound, num, nowSql, requireFields, round2, str } from '../../utils.js';
 import { paginate, likeSearch, parseSort } from '../../lib/helpers.js';
+import { applyStockDelta, resolveWarehouseId } from '../../lib/stock.js';
 
 export const batchRouter = Router();
 
@@ -40,9 +41,9 @@ batchRouter.get('/', (req, res) => {
   const whereClauses = ['1=1'];
   const params = [];
   if (q) {
-    const [sql] = likeSearch(q, ['b.batch_number', 'p.name', 'p.sku']);
+    const [sql, likeParams] = likeSearch(q, ['b.batch_number', 'p.name', 'p.sku']);
     whereClauses.push(`(${sql})`);
-    // params already included in likeSearch
+    params.push(...likeParams);
   }
   if (productId) { whereClauses.push('b.product_id = ?'); params.push(productId); }
   if (warehouseId) { whereClauses.push('b.warehouse_id = ?'); params.push(warehouseId); }
@@ -118,7 +119,7 @@ batchRouter.post('/alerts/:id/acknowledge', (req, res) => {
   const alert = get('SELECT * FROM expiry_alerts WHERE id = ?', id);
   if (!alert) notFound('Alert not found');
   run(`UPDATE expiry_alerts SET acknowledged = 1, acknowledged_at = ? WHERE id = ?`, nowSql(), id);
-  logActivity({ action: 'acknowledged', entity: 'expiry_alert', entityId: id, details: `Expiry alert for ${alert.product_id} acknowledged — ${alert.days_remaining} days remaining`, tone: 'blue' });
+  logActivity({ action: 'acknowledged', entity: 'expiry_alert', entityId: id, details: `Expiry alert for ${alert.product_id} acknowledged — ${alert.days_remaining} days remaining`, tone: 'blue', actor: actorOf(req) });
   res.json(get('SELECT * FROM expiry_alerts WHERE id = ?', id));
 });
 
@@ -143,60 +144,45 @@ batchRouter.post('/', (req, res) => {
   const existing = get('SELECT id FROM batches WHERE batch_number = ?', str(body.batch_number).toUpperCase());
   if (existing) bad(`Batch ${body.batch_number} already exists`);
 
-  const warehouseId = num(body.warehouse_id);
-  if (warehouseId) {
-    const wh = get('SELECT id FROM warehouses WHERE id = ?', warehouseId);
-    if (!wh) bad('Warehouse not found');
-  }
-
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
   const qty = Math.max(0, Math.trunc(num(body.quantity)));
-  const result = run(
-    `INSERT INTO batches (batch_number, product_id, warehouse_id, quantity, mfg_date, exp_date, cost_price, supplier_id, po_number, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
-    str(body.batch_number).toUpperCase(),
-    num(body.product_id),
-    warehouseId || null,
-    qty,
-    str(body.mfg_date) || null,
-    str(body.exp_date) || null,
-    round2(num(body.cost_price, product.cost_price)),
-    num(body.supplier_id) || null,
-    str(body.po_number) || null,
-  );
-
-  // update product warehouse stock
-  if (warehouseId) {
-    tx(() => {
-      const existingPw = get(`SELECT id FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, num(body.product_id), warehouseId);
-      if (existingPw) {
-        run(`UPDATE product_warehouse SET stock = stock + ?, updated_at = ? WHERE id = ?`, qty, nowSql(), existingPw.id);
-      } else {
-        run(`INSERT INTO product_warehouse (product_id, warehouse_id, stock, location_bin, updated_at) VALUES (?, ?, ?, ?, ?)`, num(body.product_id), warehouseId, qty, str(body.location_bin) || '', nowSql());
-      }
-    });
-  }
-
-  // generate expiry alert if exp_date is within 90 days
   const expStr = str(body.exp_date).trim();
-  if (expStr) {
-    const expDate = new Date(expStr);
-    const now = new Date();
-    const daysLeft = Math.round((expDate.getTime() - now.getTime()) / 86400000);
-    if (daysLeft <= 90 && daysLeft >= 0) {
-      run(
-        `INSERT INTO expiry_alerts (product_id, batch_id, alert_date, quantity, days_remaining, severity)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        num(body.product_id),
-        result.lastId,
-        expStr.slice(0, 10),
-        qty,
-        daysLeft,
-        daysLeft <= 30 ? 'critical' : daysLeft <= 60 ? 'warning' : 'info',
-      );
-    }
-  }
+  const result = tx(() => {
+    const inserted = run(
+      `INSERT INTO batches (batch_number, product_id, warehouse_id, quantity, mfg_date, exp_date, cost_price, supplier_id, po_number, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+      str(body.batch_number).toUpperCase(),
+      num(body.product_id),
+      warehouseId,
+      qty,
+      str(body.mfg_date) || null,
+      expStr || null,
+      round2(num(body.cost_price, product.cost_price)),
+      num(body.supplier_id) || null,
+      str(body.po_number) || null,
+    );
 
-  logActivity({ action: 'created', entity: 'batch', entityId: result.lastId, details: `Batch ${body.batch_number} created for ${product.name} — ${qty} units`, tone: 'violet' });
+    if (qty > 0) applyStockDelta(num(body.product_id), warehouseId, qty);
+
+    if (expStr) {
+      const daysLeft = Math.round((new Date(expStr).getTime() - Date.now()) / 86400000);
+      if (daysLeft <= 90 && daysLeft >= 0) {
+        run(
+          `INSERT INTO expiry_alerts (product_id, batch_id, alert_date, quantity, days_remaining, severity)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          num(body.product_id),
+          inserted.lastId,
+          expStr.slice(0, 10),
+          qty,
+          daysLeft,
+          daysLeft <= 30 ? 'critical' : daysLeft <= 60 ? 'warning' : 'info',
+        );
+      }
+    }
+    return inserted;
+  });
+
+  logActivity({ action: 'created', entity: 'batch', entityId: result.lastId, details: `Batch ${body.batch_number} created for ${product.name} — ${qty} units`, tone: 'violet', actor: actorOf(req) });
 
   res.status(201).json(get(`${BATCH_SELECT} WHERE b.id = ?`, result.lastId));
 });
@@ -211,48 +197,43 @@ batchRouter.put('/:id', (req, res) => {
 
   const newQty = Math.max(0, Math.trunc(num(body.quantity, current.quantity)));
   const delta = newQty - current.quantity;
-  if (delta !== 0 && current.warehouse_id) {
-    const pw = get(`SELECT id FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, current.product_id, current.warehouse_id);
-    if (pw) {
-      run(`UPDATE product_warehouse SET stock = stock + ?, updated_at = ? WHERE id = ?`, delta, nowSql(), pw.id);
-    }
-  }
+  const warehouseId = resolveWarehouseId(current.warehouse_id);
 
-  run(
-    `UPDATE batches SET quantity = ?, mfg_date = ?, exp_date = ?, cost_price = ?, supplier_id = ?, po_number = ?, status = ?, updated_at = ? WHERE id = ?`,
-    newQty,
-    str(body.mfg_date) || current.mfg_date,
-    str(body.exp_date) || current.exp_date,
-    round2(num(body.cost_price, current.cost_price)),
-    num(body.supplier_id) ?? current.supplier_id,
-    str(body.po_number) || current.po_number,
-    str(body.status) || current.status,
-    nowSql(),
-    id,
-  );
-
-  // refresh expiry alert
   const newExpStr = str(body.exp_date).trim();
-  if (newExpStr) {
-    const expDate = new Date(newExpStr);
-    const now = new Date();
-    const daysLeft = Math.round((expDate.getTime() - now.getTime()) / 86400000);
-    run(`DELETE FROM expiry_alerts WHERE batch_id = ?`, id);
-    if (daysLeft >= 0 && daysLeft <= 90) {
-      run(
-        `INSERT INTO expiry_alerts (product_id, batch_id, alert_date, quantity, days_remaining, severity)
-         VALUES (?, ?, ?, ?, ?, ?)`,
-        current.product_id,
-        id,
-        newExpStr.slice(0, 10),
-        newQty,
-        daysLeft,
-        daysLeft <= 30 ? 'critical' : daysLeft <= 60 ? 'warning' : 'info',
-      );
-    }
-  }
+  tx(() => {
+    if (delta !== 0) applyStockDelta(current.product_id, warehouseId, delta);
+    run(
+      `UPDATE batches SET quantity = ?, mfg_date = ?, exp_date = ?, cost_price = ?, supplier_id = ?, po_number = ?, status = ?, updated_at = ? WHERE id = ?`,
+      newQty,
+      str(body.mfg_date) || current.mfg_date,
+      newExpStr || current.exp_date,
+      round2(num(body.cost_price, current.cost_price)),
+      num(body.supplier_id) ?? current.supplier_id,
+      str(body.po_number) || current.po_number,
+      str(body.status) || current.status,
+      nowSql(),
+      id,
+    );
 
-  logActivity({ action: 'updated', entity: 'batch', entityId: id, details: `Batch ${current.batch_number} updated — ${newQty} units`, tone: 'blue' });
+    if (newExpStr) {
+      const daysLeft = Math.round((new Date(newExpStr).getTime() - Date.now()) / 86400000);
+      run('DELETE FROM expiry_alerts WHERE batch_id = ?', id);
+      if (daysLeft >= 0 && daysLeft <= 90) {
+        run(
+          `INSERT INTO expiry_alerts (product_id, batch_id, alert_date, quantity, days_remaining, severity)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          current.product_id,
+          id,
+          newExpStr.slice(0, 10),
+          newQty,
+          daysLeft,
+          daysLeft <= 30 ? 'critical' : daysLeft <= 60 ? 'warning' : 'info',
+        );
+      }
+    }
+  });
+
+  logActivity({ action: 'updated', entity: 'batch', entityId: id, details: `Batch ${current.batch_number} updated — ${newQty} units`, tone: 'blue', actor: actorOf(req) });
 
   res.json(get(`${BATCH_SELECT} WHERE b.id = ?`, id));
 });
@@ -261,29 +242,34 @@ batchRouter.put('/:id', (req, res) => {
 
 batchRouter.post('/:id/consume', (req, res) => {
   const id = num(req.params.id);
-  const batch = get(`SELECT b.*, p.stock FROM batches b JOIN products p ON p.id = b.product_id WHERE b.id = ?`, id);
-  if (!batch) notFound('Batch not found');
-  if (batch.status !== 'active') bad('Batch is not active');
-  if (batch.exp_date && new Date(batch.exp_date) < new Date()) bad('Batch is expired');
-
   const body = req.body ?? {};
   const qty = Math.max(1, Math.trunc(num(body.quantity, 1)));
-  if (qty > batch.quantity) bad(`Only ${batch.quantity} units available in this batch`);
+  const actor = actorOf(req);
 
-  const issued = tx(() => {
-    run(`UPDATE batches SET quantity = quantity - ?, updated_at = ? WHERE id = ?`, qty, nowSql(), id);
-    run(`UPDATE products SET stock = stock - ?, updated_at = ? WHERE id = ?`, qty, nowSql(), batch.product_id);
-    // reduce product_warehouse stock
-    if (batch.warehouse_id) {
-      const pw = get(`SELECT id FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, batch.product_id, batch.warehouse_id);
-      if (pw) run(`UPDATE product_warehouse SET stock = stock - ?, updated_at = ? WHERE id = ?`, qty, nowSql(), pw.id);
-    }
-    // close batch if empty
-    if (batch.quantity === qty) run(`UPDATE batches SET status = 'closed', updated_at = ? WHERE id = ?`, nowSql(), id);
-    return qty;
+  const consumed = tx(() => {
+    const batch = get(`SELECT b.*, p.stock FROM batches b JOIN products p ON p.id = b.product_id WHERE b.id = ?`, id);
+    if (!batch) notFound('Batch not found');
+    if (batch.status !== 'active') bad('Batch is not active');
+    if (batch.exp_date && new Date(batch.exp_date) < new Date()) bad('Batch is expired');
+    if (qty > batch.quantity) bad(`Only ${batch.quantity} units available in this batch`);
+
+    const warehouseId = resolveWarehouseId(batch.warehouse_id);
+    applyStockDelta(batch.product_id, warehouseId, -qty);
+    run(
+      `UPDATE batches
+          SET quantity = quantity - ?,
+              status = CASE WHEN quantity - ? <= 0 THEN 'closed' ELSE 'active' END,
+              updated_at = ?
+        WHERE id = ?`,
+      qty,
+      qty,
+      nowSql(),
+      id,
+    );
+    return batch;
   });
 
-  logActivity({ action: 'consumed', entity: 'batch', entityId: id, details: `Issued ${qty} units from batch ${batch.batch_number} of ${batch.product_name}`, tone: 'amber' });
+  logActivity({ action: 'consumed', entity: 'batch', entityId: id, details: `Issued ${qty} units from batch ${consumed.batch_number} of ${consumed.product_name}`, tone: 'amber', actor });
 
   res.json(get(`${BATCH_SELECT} WHERE b.id = ?`, id));
 });
@@ -298,11 +284,3 @@ batchRouter.get('/product/:productId/stock', (req, res) => {
   const total = batches.reduce((s, b) => s + Math.max(0, Number(b.quantity)), 0);
   res.json({ product, batches, total, items: batches });
 });
-
-/* ---------- helpers ---------- */
-
-function requireFields(body, fields) {
-  for (const f of fields) {
-    if (str(body[f]) === '') bad(`Field "${f}" is required`);
-  }
-}

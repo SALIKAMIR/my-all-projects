@@ -3,6 +3,7 @@ import { all, get, run, tx } from '../../db.js';
 import { logActivity } from '../../db.js';
 import { bad, notFound, num, nowSql, round2, str } from '../../utils.js';
 import { paginate, likeSearch, parseSort } from '../../lib/helpers.js';
+import { applyStockDelta, ensureWarehouseRow, resolveWarehouseId, warehouseStock } from '../../lib/stock.js';
 
 export const warehouseRouter = Router();
 
@@ -82,13 +83,16 @@ warehouseRouter.get('/transfers/:id', (req, res) => {
 warehouseRouter.post('/transfers', (req, res) => {
   const body = req.body || {};
   requireFields(body, ['from_warehouse_id', 'to_warehouse_id']);
-  if (num(body.from_warehouse_id) === num(body.to_warehouse_id)) bad('From and to warehouses must be different');
+  const fromWarehouseId = resolveWarehouseId(body.from_warehouse_id);
+  const toWarehouseId = resolveWarehouseId(body.to_warehouse_id);
+  if (fromWarehouseId === toWarehouseId) bad('From and to warehouses must be different');
 
   const lines = Array.isArray(body.items) ? body.items : [];
   if (!lines.length) bad('Add at least one transfer line');
 
   // validate and build
   const prepared = [];
+  const requested = new Map();
   for (var i = 0; i < lines.length; i++) {
     const line = lines[i];
     const productId = num(line.product_id);
@@ -96,53 +100,59 @@ warehouseRouter.post('/transfers', (req, res) => {
     if (!product) bad(`Product ${productId} not found`);
     const qty = Math.max(1, Math.trunc(num(line.quantity, 1)));
     const batchId = num(line.batch_id);
-    var available = 0;
     if (batchId) {
-      const batch = get('SELECT quantity FROM batches WHERE id = ? AND status = ?', batchId, 'active');
-      if (!batch) bad(`Batch ${batchId} not available or closed`);
-      available = batch.quantity;
-    } else {
-      const pw = get(`SELECT stock FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, productId, num(body.from_warehouse_id));
-      available = pw ? Number(pw.stock) : 0;
+      const batch = get('SELECT quantity FROM batches WHERE id = ? AND product_id = ? AND warehouse_id = ? AND status = ?', batchId, productId, fromWarehouseId, 'active');
+      if (!batch) bad(`Batch ${batchId} not available in the source warehouse`);
+      if (qty > batch.quantity) bad(`Only ${batch.quantity} units of ${product.name} available in this batch`);
     }
-    if (qty > available) bad(`Only ${available} units of ${product.name} available in source warehouse`);
+    requested.set(productId, (requested.get(productId) || 0) + qty);
     prepared.push({ product: product, qty: qty, batchId: batchId || null, unitCost: round2(num(line.unit_cost, product.cost_price)) });
   }
 
-  // create transfer
-  const nextId = (get('SELECT COALESCE(MAX(id), 0) AS m FROM stock_transfers').m || 0) + 5000;
-  const transferNumber = 'TRF-' + nextId;
-  const transfer = run(
-    `INSERT INTO stock_transfers (transfer_number, from_warehouse_id, to_warehouse_id, notes) VALUES (?, ?, ?, ?)`,
-    transferNumber,
-    num(body.from_warehouse_id),
-    num(body.to_warehouse_id),
-    str(body.notes),
-  );
-
-  for (var j = 0; j < prepared.length; j++) {
-    const line = prepared[j];
-    run(
-      `INSERT INTO stock_transfer_items (transfer_id, product_id, batch_id, quantity, unit_cost) VALUES (?, ?, ?, ?, ?)`,
-      transfer.lastId,
-      line.product.id,
-      line.batchId,
-      line.qty,
-      line.unitCost,
-    );
+  for (const [productId, qty] of requested) {
+    const available = warehouseStock(productId, fromWarehouseId);
+    const product = prepared.find((line) => line.product.id === productId).product;
+    if (qty > available) bad(`Only ${available} units of ${product.name} available in source warehouse`);
   }
 
-  logActivity({ action: 'created', entity: 'stock_transfer', entityId: transfer.lastId, details: `Transfer ${transferNumber} created — ${prepared.length} lines from ${get('SELECT name FROM warehouses WHERE id = ?', num(body.from_warehouse_id)).name} to ${get('SELECT name FROM warehouses WHERE id = ?', num(body.to_warehouse_id)).name}`, tone: 'cyan' });
+  const created = tx(() => {
+    const nextId = (get('SELECT COALESCE(MAX(id), 0) AS m FROM stock_transfers').m || 0) + 5000;
+    const transferNumber = 'TRF-' + nextId;
+    const transfer = run(
+      `INSERT INTO stock_transfers (transfer_number, from_warehouse_id, to_warehouse_id, notes) VALUES (?, ?, ?, ?)`,
+      transferNumber,
+      fromWarehouseId,
+      toWarehouseId,
+      str(body.notes),
+    );
+
+    for (var j = 0; j < prepared.length; j++) {
+      const line = prepared[j];
+      run(
+        `INSERT INTO stock_transfer_items (transfer_id, product_id, batch_id, quantity, unit_cost) VALUES (?, ?, ?, ?, ?)`,
+        transfer.lastId,
+        line.product.id,
+        line.batchId,
+        line.qty,
+        line.unitCost,
+      );
+    }
+    return { ...transfer, transferNumber };
+  });
+  const transfer = created;
+  const transferNumber = created.transferNumber;
+
+  logActivity({ action: 'created', entity: 'stock_transfer', entityId: transfer.lastId, details: `Transfer ${transferNumber} created — ${prepared.length} lines from ${get('SELECT name FROM warehouses WHERE id = ?', fromWarehouseId).name} to ${get('SELECT name FROM warehouses WHERE id = ?', toWarehouseId).name}`, tone: 'cyan' });
 
   res.status(201).json({
     id: transfer.lastId,
     transfer_number: transferNumber,
-    from_warehouse_id: num(body.from_warehouse_id),
-    to_warehouse_id: num(body.to_warehouse_id),
+    from_warehouse_id: fromWarehouseId,
+    to_warehouse_id: toWarehouseId,
     status: 'pending',
     notes: str(body.notes),
-    items: [],
-    total_qty: 0,
+    items: prepared.map((line) => ({ product_id: line.product.id, quantity: line.qty, unit_cost: line.unitCost, batch_id: line.batchId })),
+    total_qty: prepared.reduce((sum, line) => sum + line.qty, 0),
   });
 });
 
@@ -156,42 +166,54 @@ warehouseRouter.post('/transfers/:id/complete', (req, res) => {
   const items = all('SELECT * FROM stock_transfer_items WHERE transfer_id = ?', id);
   if (!items.length) bad('Transfer has no items');
 
-  // complete the transfer
-  for (var k = 0; k < items.length; k++) {
-    const item = items[k];
-    // deduct from source
-    if (item.batch_id) {
-      run(`UPDATE batches SET quantity = quantity - ?, updated_at = ? WHERE id = ?`, item.quantity, nowSql(), item.batch_id);
-      const remaining = get('SELECT quantity FROM batches WHERE id = ?', item.batch_id);
-      if (remaining && remaining.quantity <= 0) run(`UPDATE batches SET status = 'closed', updated_at = ? WHERE id = ?`, nowSql(), item.batch_id);
-    } else {
-      const pw = get(`SELECT id FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, item.product_id, transfer.from_warehouse_id);
-      if (pw) run(`UPDATE product_warehouse SET stock = stock - ?, updated_at = ? WHERE id = ?`, item.quantity, nowSql(), pw.id);
-    }
-    // add to destination
-    if (item.batch_id) {
-      const srcBatch = get('SELECT * FROM batches WHERE id = ?', item.batch_id);
-      if (srcBatch) {
-        const destBatch = get(`SELECT id FROM batches WHERE product_id = ? AND warehouse_id = ? AND batch_number = ?`, item.product_id, transfer.to_warehouse_id, srcBatch.batch_number);
-        if (destBatch) {
-          run(`UPDATE batches SET quantity = quantity + ?, updated_at = ? WHERE id = ?`, item.quantity, nowSql(), destBatch.id);
+  tx(() => {
+    for (var k = 0; k < items.length; k++) {
+      const item = items[k];
+      const sourceBatch = item.batch_id ? get('SELECT * FROM batches WHERE id = ? AND warehouse_id = ?', item.batch_id, transfer.from_warehouse_id) : null;
+      if (item.batch_id && !sourceBatch) bad('A source batch is no longer available in the source warehouse');
+      if (sourceBatch && item.quantity > sourceBatch.quantity) bad(`Batch ${sourceBatch.batch_number} no longer has enough stock`);
+
+      applyStockDelta(item.product_id, transfer.from_warehouse_id, -item.quantity);
+      applyStockDelta(item.product_id, transfer.to_warehouse_id, item.quantity);
+
+      if (sourceBatch) {
+        const remaining = sourceBatch.quantity - item.quantity;
+        run(
+          `UPDATE batches SET quantity = ?, status = ?, updated_at = ? WHERE id = ?`,
+          remaining,
+          remaining <= 0 ? 'closed' : sourceBatch.status,
+          nowSql(),
+          sourceBatch.id,
+        );
+
+        const destination = get(
+          'SELECT id, quantity FROM batches WHERE product_id = ? AND warehouse_id = ? AND batch_number = ?',
+          item.product_id,
+          transfer.to_warehouse_id,
+          sourceBatch.batch_number,
+        );
+        if (destination) {
+          run('UPDATE batches SET quantity = quantity + ?, updated_at = ? WHERE id = ?', item.quantity, nowSql(), destination.id);
         } else {
-          run(`INSERT INTO batches (batch_number, product_id, warehouse_id, quantity, mfg_date, exp_date, cost_price, supplier_id, po_number, status)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
-            srcBatch.batch_number, item.product_id, transfer.to_warehouse_id, item.quantity, srcBatch.mfg_date, srcBatch.exp_date, item.unit_cost, srcBatch.supplier_id, srcBatch.po_number);
+          run(
+            `INSERT INTO batches (batch_number, product_id, warehouse_id, quantity, mfg_date, exp_date, cost_price, supplier_id, po_number, status)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
+            `${sourceBatch.batch_number}-TRF-${transfer.id}`,
+            item.product_id,
+            transfer.to_warehouse_id,
+            item.quantity,
+            sourceBatch.mfg_date,
+            sourceBatch.exp_date,
+            item.unit_cost,
+            sourceBatch.supplier_id,
+            sourceBatch.po_number,
+          );
         }
       }
-    } else {
-      const pw = get(`SELECT id FROM product_warehouse WHERE product_id = ? AND warehouse_id = ?`, item.product_id, transfer.to_warehouse_id);
-      if (pw) {
-        run(`UPDATE product_warehouse SET stock = stock + ?, updated_at = ? WHERE id = ?`, item.quantity, nowSql(), pw.id);
-      } else {
-        run(`INSERT INTO product_warehouse (product_id, warehouse_id, stock, location_bin, updated_at) VALUES (?, ?, ?, ?, ?)`, item.product_id, transfer.to_warehouse_id, item.quantity, '', nowSql());
-      }
     }
-  }
 
-  run(`UPDATE stock_transfers SET status = 'completed', completed_at = ? WHERE id = ?`, nowSql(), id);
+    run(`UPDATE stock_transfers SET status = 'completed', completed_at = ? WHERE id = ?`, nowSql(), id);
+  });
 
   logActivity({ action: 'completed', entity: 'stock_transfer', entityId: id, details: `Transfer ${transfer.transfer_number} completed — ${items.length} lines moved`, tone: 'emerald' });
 
@@ -388,23 +410,19 @@ warehouseRouter.post('/reconciliation/sessions', (req, res) => {
     );
     const sid = sRes.lastId;
 
-    // Snapshot existing products in this warehouse
+    // Snapshot every active product in this warehouse. A missing allocation row is zero stock.
     const products = all(
-      `SELECT p.id, COALESCE(pw.stock, p.stock) AS current_stock, p.cost_price
-       FROM products p
-       LEFT JOIN product_warehouse pw ON pw.product_id = p.id AND pw.warehouse_id = ?
-       WHERE p.status = 'active'`,
-      whId
+      `SELECT p.id, p.cost_price FROM products p WHERE p.status = 'active' ORDER BY p.id`,
     );
 
-    let totalDiscrepant = 0;
-    let totalVarCost = 0;
     for (const prod of products) {
+      ensureWarehouseRow(prod.id, whId);
+      const currentStock = warehouseStock(prod.id, whId);
       run(
         `INSERT INTO stock_reconciliation_items
           (reconciliation_id, product_id, expected_qty, counted_qty, variance_qty, unit_cost, variance_cost)
          VALUES (?, ?, ?, ?, 0, ?, 0)`,
-        sid, prod.id, prod.current_stock, prod.current_stock, prod.cost_price
+        sid, prod.id, currentStock, currentStock, prod.cost_price
       );
     }
 
@@ -513,16 +531,7 @@ warehouseRouter.post('/reconciliation/sessions/:id/commit', (req, res) => {
         it.unit_cost
       );
 
-      // Adjust warehouse stock and global product stock
-      run(
-        `UPDATE product_warehouse SET stock = stock + ? WHERE product_id = ? AND warehouse_id = ?`,
-        it.variance_qty, it.product_id, session.warehouse_id
-      );
-      run(
-        `UPDATE products SET stock = stock + ? WHERE id = ?`,
-        it.variance_qty, it.product_id
-      );
-
+      applyStockDelta(it.product_id, session.warehouse_id, it.variance_qty);
       run('UPDATE stock_reconciliation_items SET is_adjusted = 1 WHERE id = ?', it.id);
     }
 

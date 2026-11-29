@@ -25,18 +25,49 @@ import type {
   StockTransfer,
   Supplier,
   TcsLiabilityResponse,
+  UserAccount,
   Warehouse,
   WarehouseProduct,
   WarehouseProductListResponse,
 } from './types';
 
 const BASE = '/api';
+const SESSION_KEY = 'essenziat.inventory.session';
+export const AUTH_UNAUTHORIZED_EVENT = 'essenziat:inventory-unauthorized';
+
+let sessionToken: string | null = null;
+
+export function setSessionToken(token: string | null) {
+  sessionToken = token;
+  try {
+    if (token) window.localStorage.setItem(SESSION_KEY, token);
+    else window.localStorage.removeItem(SESSION_KEY);
+  } catch {
+    // Private browsing or storage policy can reject writes; the in-memory token still works.
+  }
+}
+
+export function readSessionToken(): string | null {
+  if (sessionToken) return sessionToken;
+  try {
+    sessionToken = window.localStorage.getItem(SESSION_KEY);
+  } catch {
+    sessionToken = null;
+  }
+  return sessionToken;
+}
+
+export function clearSessionToken() {
+  setSessionToken(null);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, {
-    headers: init?.body ? { 'Content-Type': 'application/json' } : undefined,
-    ...init,
-  });
+  const headers = new Headers(init?.headers);
+  if (init?.body) headers.set('Content-Type', 'application/json');
+  const token = readSessionToken();
+  if (token) headers.set('Authorization', `Bearer ${token}`);
+
+  const res = await fetch(`${BASE}${path}`, { ...init, headers });
   const text = await res.text();
   let data: unknown = null;
   try {
@@ -45,6 +76,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
     data = null;
   }
   if (!res.ok) {
+    if (res.status === 401 && path !== '/auth/login') {
+      clearSessionToken();
+      window.dispatchEvent(new Event(AUTH_UNAUTHORIZED_EVENT));
+    }
     const message =
       data && typeof data === 'object' && 'error' in data
         ? String((data as { error: unknown }).error)
@@ -58,6 +93,7 @@ const get = <T>(path: string) => request<T>(path);
 const post = <T>(path: string, body?: unknown) =>
   request<T>(path, { method: 'POST', body: body === undefined ? undefined : JSON.stringify(body) });
 const put = <T>(path: string, body: unknown) => request<T>(path, { method: 'PUT', body: JSON.stringify(body) });
+const patch = <T>(path: string, body: unknown) => request<T>(path, { method: 'PATCH', body: JSON.stringify(body) });
 const del = <T>(path: string) => request<T>(path, { method: 'DELETE' });
 
 export type ProductQuery = {
@@ -86,10 +122,10 @@ export const api = {
   },
   product: (id: number) =>
     get<Product & { movements: Movement[]; variants?: import('./types').ProductVariant[]; lifetime_units: number; lifetime_revenue: number }>(`/products/${id}`),
-  createProduct: (body: Partial<Product>) => post<Product>('/products', body),
-  updateProduct: (id: number, body: Partial<Product>) => put<Product>(`/products/${id}`, body),
+  createProduct: (body: Partial<Product> & { warehouse_id?: number }) => post<Product>('/products', body),
+  updateProduct: (id: number, body: Partial<Product> & { warehouse_id?: number }) => put<Product>(`/products/${id}`, body),
   deleteProduct: (id: number) => del<{ ok: boolean }>(`/products/${id}`),
-  adjustStock: (id: number, body: { type: 'in' | 'out' | 'set'; quantity: number; reason?: string; reference?: string }) =>
+  adjustStock: (id: number, body: { type: 'in' | 'out' | 'set'; quantity: number; reason?: string; reference?: string; warehouse_id?: number }) =>
     post<Product>(`/products/${id}/adjust`, body),
   productVariants: (id: number) => get<{ items: import('./types').ProductVariant[] }>(`/products/${id}/variants`),
   createVariant: (id: number, body: Partial<import('./types').ProductVariant>) =>
@@ -117,7 +153,7 @@ export const api = {
 
   purchases: (status = '') => get<{ items: Purchase[]; summary: Record<string, number> }>(`/purchases${status ? `?status=${status}` : ''}`),
   purchase: (id: number) => get<Purchase>(`/purchases/${id}`),
-  createPurchase: (body: { supplier_id: number; expected_date?: string; notes?: string; items: { product_id: number; quantity: number; unit_cost: number }[] }) =>
+  createPurchase: (body: { supplier_id: number; warehouse_id?: number; expected_date?: string; notes?: string; items: { product_id: number; quantity: number; unit_cost: number }[] }) =>
     post<Purchase>('/purchases', body),
   receivePurchase: (id: number) => post<Purchase>(`/purchases/${id}/receive`),
   cancelPurchase: (id: number) => post<Purchase>(`/purchases/${id}/cancel`),
@@ -134,6 +170,7 @@ export const api = {
     customer_type?: string;
     shipping_state?: string;
     payment_method?: string;
+    warehouse_id?: number;
     discount?: number;
     cess?: number;
     tcs_rate?: number;
@@ -429,8 +466,19 @@ export const api = {
   deleteAutomation: (id: number) => del<{ ok: boolean }>(`/automation/${id}`),
 
   // === Unified Auth & Identity ===
-  authMe: () => get<{ user: import('./types').UserAccount }>('/auth/me'),
-  users: () => get<{ items: import('./types').UserAccount[] }>('/auth/users'),
+  login: (body: { username: string; password: string }) => post<{ token: string; user: UserAccount }>('/auth/login', body),
+  logout: () => post<{ ok: boolean }>('/auth/logout'),
+  logoutAll: () => post<{ ok: boolean; message?: string }>('/auth/logout-all'),
+  authMe: () => get<{ user: UserAccount; session?: string }>('/auth/me'),
+  users: () => get<{ items: UserAccount[] }>('/auth/users'),
+  changePassword: (body: { current_password: string; new_password: string }) =>
+    post<{ ok: boolean; message: string }>('/auth/change-password', body),
+  setUserStatus: (id: number, is_active: boolean) =>
+    patch<{ ok: boolean; message: string }>(`/auth/users/${id}/status`, { is_active }),
+  revokeUserSessions: (id: number) =>
+    post<{ ok: boolean; message: string }>(`/auth/users/${id}/revoke-sessions`),
+  resetUserPassword: (id: number, password: string) =>
+    post<{ ok: boolean; message: string }>(`/auth/users/${id}/reset-password`, { password }),
 
   // === Advanced Enterprise Operations ===
   reconciliationSessions: (warehouseId?: number) =>
@@ -452,7 +500,7 @@ export const api = {
   customerStatement: (customerId: number) =>
     get<import('./types').CustomerStatementResponse>(`/customers/${customerId}/statement`),
 
-  adjustMovement: (body: { product_id: number; quantity: number; reason?: string; reference?: string; actor?: string }) =>
+  adjustMovement: (body: { product_id: number; quantity: number; reason?: string; reference?: string; actor?: string; warehouse_id?: number }) =>
     post<{ ok: boolean; product: import('./types').Product }>('/movements/adjust', body),
 
   auditLogs: (limit?: number, entityType?: string, eventType?: string) => {
@@ -470,7 +518,7 @@ export const api = {
     post<{ ok: boolean; filename: string; size_bytes: number; created_at: string; message: string }>('/settings/backup'),
 
   createUser: (body: Partial<import('./types').UserAccount> & { password?: string }) => post<import('./types').UserAccount>('/auth/users', body),
-  updateUserPermissions: (id: number, body: Partial<import('./types').UserAccount>) => put<{ ok: boolean }>('/auth/users/' + id + '/permissions', body),
+  updateUserPermissions: (id: number, body: Partial<import('./types').UserAccount>) => put<{ ok: boolean; message?: string }>('/auth/users/' + id + '/permissions', body),
 
   // === Ecosystem Integration Events & Global Search ===
   integrationEvents: () => get<{ items: import('./types').IntegrationEvent[]; summary: { total_events: number; completed_events: number; failed_events: number } }>('/ecosystem/events'),

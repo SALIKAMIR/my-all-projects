@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import { migrate, get } from './db.js';
 import { seedIfEmpty } from './seed.js';
+import { normalizeStockAllocation } from './lib/stock.js';
 import { productsRouter } from './routes/products.js';
 import { movementsRouter } from './routes/movements.js';
 import { suppliersRouter } from './routes/suppliers.js';
@@ -28,7 +29,7 @@ import { automationRouter } from './routes/automation.js';
 import { authRouter, ensureAdminAccount } from './routes/auth.js';
 import { ecosystemRouter } from './routes/ecosystem.js';
 import { enterpriseEcosystemRouter } from './routes/ecosystem-enterprise.js';
-import { requireSession } from './middleware/auth.js';
+import { cleanupExpiredSessions, requireInventoryAccess, requireSession } from './middleware/auth.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.join(here, '..');
@@ -37,7 +38,9 @@ const PORT = Number(process.env.NEXUS_API_PORT) || 4000;
 
 migrate();
 seedIfEmpty();
+normalizeStockAllocation();
 ensureAdminAccount();
+cleanupExpiredSessions();
 
 const app = express();
 app.use(cors());
@@ -52,8 +55,9 @@ app.get('/api/health', (_req, res) => {
 // Authentication endpoints are public (login) or enforce their own session checks.
 app.use('/api/auth', authRouter);
 
-// Every remaining business route requires a verified session.
+// Every remaining business route requires a verified session and Inventory entitlement.
 app.use('/api', requireSession);
+app.use('/api', requireInventoryAccess);
 app.use('/api/products', productsRouter);
 app.use('/api/movements', movementsRouter);
 app.use('/api/suppliers', suppliersRouter);

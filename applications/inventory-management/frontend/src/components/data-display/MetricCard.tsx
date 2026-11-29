@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { TrendingDown, TrendingUp } from 'lucide-react';
+import { useMotion } from '../../providers/MotionProvider';
 
 function useCountUp(target: number, duration = 900) {
+  const { preference } = useMotion();
   const [value, setValue] = useState(0);
   const previous = useRef(0);
 
   useEffect(() => {
     const safeTarget = Number.isFinite(target) ? target : 0;
-    const reduceMotion =
-      typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const reduceMotion = preference === 'off';
 
     if (reduceMotion) {
       previous.current = safeTarget;
@@ -31,7 +32,7 @@ function useCountUp(target: number, duration = 900) {
     };
     raf = requestAnimationFrame(step);
     return () => cancelAnimationFrame(raf);
-  }, [target, duration]);
+  }, [target, duration, preference]);
 
   return value;
 }
@@ -60,6 +61,7 @@ export function Sparkline({ values, tone = 'violet' }: { values: number[]; tone?
       aria-hidden="true"
       focusable="false"
     >
+      <polygon points={`0,${height} ${points} ${width},${height}`} fill={color} opacity="0.1" />
       <polyline
         fill="none"
         stroke={color}

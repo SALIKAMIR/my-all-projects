@@ -1,19 +1,8 @@
-import { useState } from 'react';
-import {
-  Boxes,
-  Download,
-  Filter,
-  Layers,
-  Pencil,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  Upload,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Boxes, Download, Pencil, Plus, Search, Trash2 } from 'lucide-react';
 import { api, type ProductQuery } from '../api';
 import { useApi } from '../lib/useApi';
-import { money, int, downloadCsv } from '../lib/format';
+import { money, downloadCsv } from '../lib/format';
 import { useToast } from '../components/Toast';
 import { Panel, Modal, EmptyState } from '../components/ui';
 import type { Product } from '../types';
@@ -27,6 +16,7 @@ interface ProductFormData {
   sell_price: string;
   gst_rate: string;
   stock: string;
+  warehouse_id: string;
   reorder_level: string;
   unit: string;
   barcode: string;
@@ -42,6 +32,7 @@ const emptyForm: ProductFormData = {
   sell_price: '',
   gst_rate: '5',
   stock: '0',
+  warehouse_id: '',
   reorder_level: '10',
   unit: 'pcs',
   barcode: '',
@@ -58,9 +49,15 @@ export default function Inventory() {
   const [deleteConfirm, setDeleteConfirm] = useState<Product | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data, loading, error, refresh } = useApi(() => api.products(query), [query]);
+  const { data, refresh } = useApi(() => api.products(query), [query]);
   const { data: categories } = useApi(() => api.categories());
   const { data: suppliers } = useApi(() => api.suppliers());
+  const { data: warehouses } = useApi(() => api.warehouses({ limit: 50 }));
+
+  useEffect(() => {
+    if (!modalOpen || formData.warehouse_id || !warehouses?.items?.length) return;
+    setFormData((prev) => ({ ...prev, warehouse_id: String(warehouses.items[0].id) }));
+  }, [modalOpen, warehouses, formData.warehouse_id]);
 
   const items = data?.items || [];
   const total = data?.total || 0;
@@ -83,6 +80,7 @@ export default function Inventory() {
       sell_price: String(p.sell_price),
       gst_rate: String(p.gst_rate),
       stock: String(p.stock),
+      warehouse_id: '',
       reorder_level: String(p.reorder_level),
       unit: p.unit || 'pcs',
       barcode: p.barcode || '',
@@ -109,6 +107,7 @@ export default function Inventory() {
         sell_price: Number(formData.sell_price) || 0,
         gst_rate: Number(formData.gst_rate) || 5,
         stock: Number(formData.stock) || 0,
+        warehouse_id: formData.warehouse_id ? Number(formData.warehouse_id) : undefined,
         reorder_level: Number(formData.reorder_level) || 0,
         unit: formData.unit.trim() || 'pcs',
         barcode: formData.barcode.trim(),
@@ -462,6 +461,19 @@ export default function Inventory() {
               value={formData.stock}
               onChange={(e) => setFormData((prev) => ({ ...prev, stock: e.target.value }))}
             />
+          </div>
+
+          <div className="field">
+            <label className="label">Stock Warehouse</label>
+            <select
+              className="select"
+              value={formData.warehouse_id}
+              onChange={(e) => setFormData((prev) => ({ ...prev, warehouse_id: e.target.value }))}
+            >
+              {(warehouses?.items ?? []).map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
+              ))}
+            </select>
           </div>
 
           <div className="field">

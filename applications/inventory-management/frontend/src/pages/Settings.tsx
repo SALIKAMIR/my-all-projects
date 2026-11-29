@@ -1,27 +1,51 @@
 import { useState, useEffect, type FormEvent } from 'react';
-import {
-  Database,
-  Download,
-  HardDrive,
-  Printer,
-  Receipt,
-  RefreshCw,
-  Save,
-  Server,
-  ShieldCheck,
-  Store,
-} from 'lucide-react';
+import { Check, CircleOff, HardDrive, Save, Sparkles, Waves, type LucideIcon } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
-import { Panel, Stat } from '../components/ui';
+import { useAuth } from '../providers/AuthProvider';
+import { useMotion, type MotionPreference } from '../providers/MotionProvider';
+import { isAdminUser } from '../lib/access';
+import { Panel } from '../components/ui';
+
+const MOTION_OPTIONS: {
+  id: MotionPreference;
+  label: string;
+  summary: string;
+  icon: LucideIcon;
+}[] = [
+  {
+    id: 'full',
+    label: 'Full',
+    summary: 'Directional page slides, section reveals, row entrances and ambient motion.',
+    icon: Sparkles,
+  },
+  {
+    id: 'subtle',
+    label: 'Subtle',
+    summary: 'Short fades with minimal travel; continuous background motion stays off.',
+    icon: Waves,
+  },
+  {
+    id: 'off',
+    label: 'Off',
+    summary: 'A static interface with no entrance or transition animation.',
+    icon: CircleOff,
+  },
+];
 
 export default function Settings() {
   const toast = useToast();
-  const [activeCategory, setActiveCategory] = useState<'general' | 'inventory' | 'tax' | 'backup' | 'diagnostics'>('general');
+  const { user } = useAuth();
+  const motion = useMotion();
+  const admin = isAdminUser(user);
+  const [activeCategory, setActiveCategory] = useState<'general' | 'appearance' | 'inventory' | 'tax' | 'backup' | 'diagnostics'>('general');
 
-  const { data, loading, refresh } = useApi(api.settings, []);
-  const { data: diagData, refresh: refreshDiag } = useApi(api.settingsDiagnostics, []);
+  const { data, refresh } = useApi(api.settings, []);
+  const { data: diagData, refresh: refreshDiag } = useApi<{ database: any } | null>(
+    () => (admin ? api.settingsDiagnostics() : Promise.resolve(null)),
+    [admin],
+  );
 
   const [saving, setSaving] = useState(false);
   const [backupBusy, setBackupBusy] = useState(false);
@@ -55,6 +79,7 @@ export default function Settings() {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (!admin) return;
     setSaving(true);
     try {
       await api.updateSettings(form);
@@ -68,6 +93,7 @@ export default function Settings() {
   };
 
   const handleBackupNow = async () => {
+    if (!admin) return;
     setBackupBusy(true);
     try {
       const res = await api.triggerBackup();
@@ -93,13 +119,21 @@ export default function Settings() {
           </p>
         </div>
 
-        <div className="toolbar">
-          <button className="btn sm primary" onClick={handleSubmit} disabled={saving}>
-            <Save size={14} />
-            <span>{saving ? 'Saving...' : 'Save Configurations'}</span>
-          </button>
-        </div>
+        {admin ? (
+          <div className="toolbar">
+            <button className="btn sm primary" onClick={handleSubmit} disabled={saving}>
+              <Save size={14} />
+              <span>{saving ? 'Saving...' : 'Save Configurations'}</span>
+            </button>
+          </div>
+        ) : null}
       </div>
+
+      {!admin ? (
+        <div className="card" style={{ padding: 14, fontSize: 13, color: 'var(--text-muted)' }}>
+          Read-only view. Changing company settings, backups and database diagnostics requires an administrator account.
+        </div>
+      ) : null}
 
       {/* Tabs */}
       <div className="tabs">
@@ -108,6 +142,12 @@ export default function Settings() {
           onClick={() => setActiveCategory('general')}
         >
           General & Store Profile
+        </button>
+        <button
+          className={`tab ${activeCategory === 'appearance' ? 'active' : ''}`}
+          onClick={() => setActiveCategory('appearance')}
+        >
+          Appearance & Motion
         </button>
         <button
           className={`tab ${activeCategory === 'inventory' ? 'active' : ''}`}
@@ -121,18 +161,22 @@ export default function Settings() {
         >
           Invoicing & GST Tax
         </button>
-        <button
-          className={`tab ${activeCategory === 'backup' ? 'active' : ''}`}
-          onClick={() => setActiveCategory('backup')}
-        >
-          Backup & Data Management
-        </button>
-        <button
-          className={`tab ${activeCategory === 'diagnostics' ? 'active' : ''}`}
-          onClick={() => setActiveCategory('diagnostics')}
-        >
-          Database Diagnostics
-        </button>
+        {admin ? (
+          <button
+            className={`tab ${activeCategory === 'backup' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('backup')}
+          >
+            Backup & Data Management
+          </button>
+        ) : null}
+        {admin ? (
+          <button
+            className={`tab ${activeCategory === 'diagnostics' ? 'active' : ''}`}
+            onClick={() => setActiveCategory('diagnostics')}
+          >
+            Database Diagnostics
+          </button>
+        ) : null}
       </div>
 
       {/* General Settings */}
@@ -174,6 +218,64 @@ export default function Settings() {
             </div>
           </div>
         </form>
+      ) : null}
+
+      {/* Appearance & Motion */}
+      {activeCategory === 'appearance' ? (
+        <Panel
+          title="Motion & Animation"
+          sub="Choose how much motion the workspace uses. This preference applies immediately and is saved on this device only."
+          actions={
+            motion.followingSystem ? (
+              <span className="motion-following">Following device</span>
+            ) : (
+              <button type="button" className="btn sm ghost" onClick={motion.resetToSystem}>
+                Use device setting
+              </button>
+            )
+          }
+        >
+          <div className="motion-preference">
+            <div className="motion-options" role="radiogroup" aria-label="Motion preference">
+              {MOTION_OPTIONS.map((option) => {
+                const Icon = option.icon;
+                const selected = motion.preference === option.id;
+                return (
+                  <label
+                    key={option.id}
+                    className={`motion-option${selected ? ' is-selected' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="motion-preference"
+                      value={option.id}
+                      checked={selected}
+                      onChange={() => motion.setPreference(option.id)}
+                    />
+                    <span className="motion-option__icon" aria-hidden="true">
+                      <Icon size={18} />
+                    </span>
+                    <span className="motion-option__copy">
+                      <span className="motion-option__title">{option.label}</span>
+                      <span className="motion-option__summary">{option.summary}</span>
+                    </span>
+                    <span className="motion-option__check" aria-hidden="true">
+                      {selected ? <Check size={14} /> : null}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+
+            <p className="motion-device-note" role="status">
+              Your device currently requests{' '}
+              <strong>{motion.systemReducedMotion ? 'reduced motion' : 'full motion'}</strong>.{' '}
+              {motion.followingSystem
+                ? 'The app is following that setting.'
+                : 'Your custom preference overrides it without changing your operating system.'}
+            </p>
+          </div>
+        </Panel>
       ) : null}
 
       {/* Inventory Policies */}
@@ -272,7 +374,7 @@ export default function Settings() {
       ) : null}
 
       {/* Backup and Data Management */}
-      {activeCategory === 'backup' ? (
+      {admin && activeCategory === 'backup' ? (
         <Panel
           title="Local Database Backup & Preservation"
           sub="Create complete snapshot copies of the primary SQLite database with verifiable integrity."
@@ -318,7 +420,7 @@ export default function Settings() {
       ) : null}
 
       {/* Diagnostics */}
-      {activeCategory === 'diagnostics' ? (
+      {admin && activeCategory === 'diagnostics' ? (
         <Panel title="System Table Health Diagnostics">
           <div className="table-wrap">
             <table className="table">

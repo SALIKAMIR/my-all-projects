@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Ban, Check, ClipboardList, Eye, PackageCheck, Plus, Trash2, Truck } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
@@ -16,8 +16,9 @@ export default function Purchases() {
   const toast = useToast();
   const [tab, setTab] = useState('');
   const [creating, setCreating] = useState(false);
-  const [draft, setDraft] = useState<{ supplier_id: string; expected_date: string; notes: string; lines: DraftLine[] }>({
+  const [draft, setDraft] = useState<{ supplier_id: string; warehouse_id: string; expected_date: string; notes: string; lines: DraftLine[] }>({
     supplier_id: '',
+    warehouse_id: '',
     expected_date: '',
     notes: '',
     lines: [{ product_id: '', quantity: '1', unit_cost: '0' }],
@@ -28,8 +29,14 @@ export default function Purchases() {
   const { data, loading, error, reload } = useApi(() => api.purchases(tab), [tab]);
   const { data: suppliers } = useApi(() => api.suppliers(), []);
   const { data: products } = useApi(() => api.products({ limit: 200, sort: 'name' }), []);
+  const { data: warehouses } = useApi(() => api.warehouses({ limit: 50 }), []);
 
   const productList = products?.items ?? [];
+
+  useEffect(() => {
+    if (!creating || draft.warehouse_id || !warehouses?.items?.length) return;
+    setDraft((prev) => ({ ...prev, warehouse_id: String(warehouses.items[0].id) }));
+  }, [creating, warehouses, draft.warehouse_id]);
 
   const draftTotal = useMemo(
     () => draft.lines.reduce((sum, line) => sum + (Number(line.quantity) || 0) * (Number(line.unit_cost) || 0), 0),
@@ -62,6 +69,7 @@ export default function Purchases() {
     try {
       await api.createPurchase({
         supplier_id: Number(draft.supplier_id),
+        warehouse_id: draft.warehouse_id ? Number(draft.warehouse_id) : undefined,
         expected_date: draft.expected_date,
         notes: draft.notes,
         items: lines.map((line) => ({
@@ -72,7 +80,7 @@ export default function Purchases() {
       });
       toast.push('Purchase order created');
       setCreating(false);
-      setDraft({ supplier_id: '', expected_date: '', notes: '', lines: [{ product_id: '', quantity: '1', unit_cost: '0' }] });
+      setDraft({ supplier_id: '', warehouse_id: '', expected_date: '', notes: '', lines: [{ product_id: '', quantity: '1', unit_cost: '0' }] });
       reload();
     } catch (err) {
       toast.push(err instanceof Error ? err.message : 'Could not create order', 'error');
@@ -217,7 +225,10 @@ export default function Purchases() {
                         <div className="mono strong">{order.po_number}</div>
                         <div className="cell-sub">{dateOnly(order.created_at)}</div>
                       </td>
-                      <td>{order.supplier_name ?? '—'}</td>
+                      <td>
+                        <div>{order.supplier_name ?? '—'}</div>
+                        {order.warehouse_name ? <div className="cell-sub">→ {order.warehouse_name}</div> : null}
+                      </td>
                       <td><Badge tone={statusTone(order.status)}>{order.status}</Badge></td>
                       <td className="muted">{order.expected_date ?? '—'}</td>
                       <td className="num">{order.line_count}</td>
@@ -268,6 +279,14 @@ export default function Purchases() {
               <option value="">Select supplier…</option>
               {(suppliers?.items ?? []).map((s) => (
                 <option key={s.id} value={s.id}>{s.name}{s.gstin ? ' · ' + s.gstin : ''}</option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Receiving warehouse">
+            <select className="select" value={draft.warehouse_id} onChange={(e) => setDraft({ ...draft, warehouse_id: e.target.value })}>
+              <option value="">Default warehouse</option>
+              {(warehouses?.items ?? []).map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
               ))}
             </select>
           </Field>

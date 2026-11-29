@@ -1,0 +1,235 @@
+/* Login surface and signed-in identity controls. */
+
+.auth-screen {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: clamp(20px, 5vw, 64px);
+  overflow-x: hidden;
+}
+
+.auth-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(440px, 100%);
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0 4px;
+}
+
+.auth-brand .brand-name {
+  font-size: 13px;
+}
+
+.auth-brand .brand-tag {
+  margin-top: 2px;
+}
+
+.auth-card {
+  padding: clamp(24px, 4vw, 36px);
+}
+
+.auth-kicker {
+  margin: 0 0 8px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #bdb5ff;
+}
+
+.auth-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(27px, 4vw, 34px);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  color: #fff;
+}
+
+.auth-sub {
+  margin: 8px 0 24px;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-password {
+  position: relative;
+  display: block;
+}
+
+.auth-password .input {
+  padding-right: 45px;
+}
+
+.auth-password__toggle {
+  position: absolute;
+  top: 50%;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  transform: translateY(-50%);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.auth-password__toggle:hover {
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.auth-password__toggle:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.auth-submit {
+  width: 100%;
+  height: 42px;
+  margin-top: 2px;
+}
+
+.auth-error {
+  padding: 10px 12px;
+  border: 1px solid rgba(var(--rose-rgb), 0.36);
+  border-radius: 10px;
+  background: rgba(var(--rose-rgb), 0.13);
+  color: #f4c3d2;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.auth-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 22px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--glass-border-soft);
+  color: var(--text-subtle);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.auth-foot svg {
+  flex: 0 0 13px;
+  margin-top: 2px;
+  color: var(--teal);
+}
+
+.auth-note {
+  margin: 0;
+  text-align: center;
+  color: var(--text-subtle);
+  font-size: 11.5px;
+}
+
+.auth-loading {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  background: var(--glass-1);
+  color: var(--text-muted);
+  font-size: 12.5px;
+  backdrop-filter: blur(var(--blur-2));
+  -webkit-backdrop-filter: blur(var(--blur-2));
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-left: 4px;
+  padding-left: 10px;
+  border-left: 1px solid var(--glass-border-soft);
+}
+
+.topbar-user__avatar {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  border-radius: 9px;
+  border: 1px solid rgba(var(--violet-rgb), 0.35);
+  background: rgba(var(--violet-rgb), 0.18);
+  color: #d5ceff;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.topbar-user__meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: 150px;
+}
+
+.topbar-user__meta strong,
+.topbar-user__meta small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.topbar-user__meta strong {
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.topbar-user__meta small {
+  color: var(--text-subtle);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.04em;
+}
+
+@media (max-width: 1180px) {
+  .topbar-user__meta {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-screen {
+    padding: 16px;
+  }
+
+  .auth-card {
+    padding: 22px 18px;
+  }
+
+  .topbar-user {
+    padding-left: 6px;
+    margin-left: 0;
+  }
+}

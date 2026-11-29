@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import {
   Bar,
   BarChart,
@@ -27,6 +28,7 @@ const PAY_COLORS = BRAND_SERIES;
 
 export default function Reports() {
   const toast = useToast();
+  const uid = useId().replace(/[:]/g, '');
   const { data, loading, error, reload } = useApi(api.reports, []);
 
   if (loading && !data) {
@@ -107,15 +109,15 @@ export default function Reports() {
       <Panel title="Revenue & profit trend" sub="monthly performance · last 12 months" tone="cyan">
         <div className="chart-canvas" style={{ height: 300 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={data.monthly} margin={{ top: 8, right: 12, left: -16, bottom: 0 }}>
-              <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
-              <XAxis dataKey="month" tickFormatter={monthLabel} axisLine={false} tickLine={false} tickMargin={10} />
-              <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => money(Number(v), true)} width={64} />
-              <Tooltip content={<ChartTooltip />} />
-              <Legend iconType="circle" iconSize={7} />
-              <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#6756d9" strokeWidth={2.4} dot={false} isAnimationActive={false} />
-              <Line type="monotone" dataKey="profit" name="Profit" stroke="#238f91" strokeWidth={2.2} dot={false} isAnimationActive={false} />
-              <Line type="monotone" dataKey="cost" name="Cost of goods" stroke="#d77d9c" strokeWidth={1.6} dot={false} strokeDasharray="4 4" isAnimationActive={false} />
+            <LineChart data={data.monthly} margin={{ top: 14, right: 18, left: -16, bottom: 0 }}>
+              <CartesianGrid stroke="rgba(255,255,255,0.065)" strokeDasharray="3 7" vertical={false} />
+              <XAxis dataKey="month" tickFormatter={monthLabel} axisLine={false} tickLine={false} tickMargin={10} stroke="rgba(255,255,255,0.2)" />
+              <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => money(Number(v), true)} width={64} stroke="rgba(255,255,255,0.2)" />
+              <Tooltip content={<ChartTooltip />} cursor={{ stroke: 'rgba(255,255,255,0.16)', strokeDasharray: '4 4' }} />
+              <Legend iconType="circle" iconSize={7} wrapperStyle={{ paddingTop: 8, fontSize: 11 }} />
+              <Line type="monotone" dataKey="revenue" name="Revenue" stroke="#7764ef" strokeWidth={2.6} dot={false} activeDot={{ r: 4.5, strokeWidth: 2, stroke: '#1a1d30' }} isAnimationActive={false} />
+              <Line type="monotone" dataKey="profit" name="Profit" stroke="#2aa7a9" strokeWidth={2.2} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: '#1a1d30' }} isAnimationActive={false} />
+              <Line type="monotone" dataKey="cost" name="Cost of goods" stroke="#e58aa8" strokeWidth={1.7} dot={false} strokeDasharray="4 5" isAnimationActive={false} />
             </LineChart>
           </ResponsiveContainer>
         </div>
@@ -130,15 +132,23 @@ export default function Reports() {
         >
           <div className="chart-canvas" style={{ height: 262 }}>
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.valuation} margin={{ top: 8, right: 8, left: -18, bottom: 0 }} barGap={4}>
-                <CartesianGrid stroke="rgba(255,255,255,.06)" vertical={false} />
-                <XAxis dataKey="name" axisLine={false} tickLine={false} tickMargin={8} />
-                <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => money(Number(v), true)} width={62} />
-                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
-                <Bar dataKey="cost_value" name="At cost" radius={[5, 5, 0, 0]} maxBarSize={26} isAnimationActive={false}>
-                  {data.valuation.map((row, index) => <Cell key={row.name} fill={BRAND_SERIES[index % BRAND_SERIES.length]} />)}
+              <BarChart data={data.valuation} margin={{ top: 10, right: 10, left: -18, bottom: 0 }} barGap={5}>
+                <defs>
+                  {BRAND_SERIES.map((color, index) => (
+                    <linearGradient key={color} id={`valuation-${uid}-${index}`} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor={color} stopOpacity={0.98} />
+                      <stop offset="100%" stopColor={color} stopOpacity={0.44} />
+                    </linearGradient>
+                  ))}
+                </defs>
+                <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="3 7" vertical={false} />
+                <XAxis dataKey="name" axisLine={false} tickLine={false} tickMargin={10} stroke="rgba(255,255,255,0.2)" />
+                <YAxis axisLine={false} tickLine={false} tickFormatter={(v) => money(Number(v), true)} width={62} stroke="rgba(255,255,255,0.2)" />
+                <Tooltip content={<ChartTooltip />} cursor={{ fill: 'rgba(255,255,255,0.04)' }} />
+                <Bar dataKey="cost_value" name="At cost" radius={[7, 7, 2, 2]} maxBarSize={28} isAnimationActive={false}>
+                  {data.valuation.map((row, index) => <Cell key={row.name} fill={`url(#valuation-${uid}-${index % BRAND_SERIES.length})`} />)}
                 </Bar>
-                <Bar dataKey="retail_value" name="At retail" radius={[5, 5, 0, 0]} maxBarSize={26} fill="rgba(255,255,255,.18)" isAnimationActive={false} />
+                <Bar dataKey="retail_value" name="At retail" radius={[7, 7, 2, 2]} maxBarSize={28} fill="rgba(255,255,255,0.17)" stroke="rgba(255,255,255,0.08)" isAnimationActive={false} />
               </BarChart>
             </ResponsiveContainer>
           </div>

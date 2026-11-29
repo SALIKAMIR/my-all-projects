@@ -17,24 +17,24 @@ export default function RevenueChart({
   showCost?: boolean;
 }) {
   const gradientId = useId().replace(/[:]/g, '');
-  const revenueColor = '#6756d9';
-  const profitColor = '#238f91';
-  const costColor = '#d77d9c';
+  const revenueColor = '#7764ef';
+  const profitColor = '#2aa7a9';
+  const costColor = '#e58aa8';
 
   const axisFormat = (value: number) => (value === 0 ? '₹0' : money(value, true));
 
   return (
     <div className="chart-canvas" style={{ width: '100%', height }}>
       <ResponsiveContainer width="100%" height="100%">
-        <ComposedChart data={data} margin={{ top: 12, right: 12, left: -8, bottom: 0 }}>
+        <ComposedChart data={data} margin={{ top: 16, right: 18, left: -10, bottom: 0 }}>
           <defs>
             <linearGradient id={`revenue-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={revenueColor} stopOpacity={0.42} />
-              <stop offset="70%" stopColor={revenueColor} stopOpacity={0.06} />
+              <stop offset="0%" stopColor={revenueColor} stopOpacity={0.52} />
+              <stop offset="62%" stopColor={revenueColor} stopOpacity={0.12} />
               <stop offset="100%" stopColor={revenueColor} stopOpacity={0} />
             </linearGradient>
           </defs>
-          <CartesianGrid stroke="rgba(255,255,255,0.06)" strokeDasharray="4 6" vertical={false} />
+          <CartesianGrid stroke="rgba(255,255,255,0.065)" strokeDasharray="3 7" vertical={false} />
           <XAxis
             dataKey="label"
             tickLine={false}
@@ -47,8 +47,8 @@ export default function RevenueChart({
             tickLine={false}
             axisLine={false}
             tickMargin={6}
-            width={54}
-            stroke="rgba(255,255,255,0.22)"
+            width={56}
+            stroke="rgba(255,255,255,0.2)"
             fontSize={10}
             tickFormatter={axisFormat}
           />
@@ -61,20 +61,22 @@ export default function RevenueChart({
             dataKey="revenue"
             name="Revenue"
             stroke={revenueColor}
-            strokeWidth={2.2}
+            strokeWidth={2.5}
+            strokeLinecap="round"
             fill={`url(#revenue-${gradientId})`}
             isAnimationActive={false}
-            activeDot={{ r: 3.5, strokeWidth: 0 }}
+            activeDot={{ r: 4.5, strokeWidth: 2, stroke: '#1a1d30' }}
           />
           <Line
             type="monotone"
             dataKey="profit"
             name="Gross profit"
             stroke={profitColor}
-            strokeWidth={1.8}
+            strokeWidth={2.1}
+            strokeLinecap="round"
             dot={false}
             isAnimationActive={false}
-            activeDot={{ r: 3 }}
+            activeDot={{ r: 4, strokeWidth: 2, stroke: '#1a1d30' }}
           />
           {showCost ? (
             <Line

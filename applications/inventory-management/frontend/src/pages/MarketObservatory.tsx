@@ -2,17 +2,8 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  Compass,
-  Plus,
-  Eye,
-  TrendingUp,
-  Tag,
-  Building,
-  AlertCircle,
-} from 'lucide-react';
-import type { MarketCompetitor, MarketObservation } from '../types';
+import { Panel, Modal, EmptyState } from '../components/ui';
+import { Plus } from 'lucide-react';
 import { date } from '../lib/format';
 
 export default function MarketObservatory() {

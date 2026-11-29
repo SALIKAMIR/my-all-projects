@@ -2,17 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  Lightbulb,
-  Plus,
-  ThumbsUp,
-  ArrowRight,
-  TrendingUp,
-  Target,
-  Sparkles,
-} from 'lucide-react';
-import type { InnovationIdea } from '../types';
+import { Modal, EmptyState } from '../components/ui';
+import { Plus, ThumbsUp, ArrowRight } from 'lucide-react';
+
 
 export default function InnovationLab() {
   const toast = useToast();

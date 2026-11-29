@@ -1,0 +1,336 @@
+/* ==========================================================================
+   ESSENZIAT AURORA GLASS — SURFACES, SHELL & COMPONENTS
+   Level 0 · ambient atmosphere
+   Level 1 · floating workspace + navigation rail
+   Level 2 · primary cards & panels
+   Level 3 · nested chart / table containers
+   Level 4 · dialogs, palettes, menus, toasts
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   APPLICATION SHELL
+   -------------------------------------------------------------------------- */
+
+.app {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(14px, 1.3vw, 20px);
+  min-height: 100vh;
+  padding: var(--shell-pad-y) var(--shell-pad-x);
+}
+
+.sidebar-shell {
+  position: sticky;
+  top: var(--shell-pad-y);
+  z-index: 60;
+  flex: 0 0 var(--sidebar-rail-width);
+  width: var(--sidebar-rail-width);
+  height: calc(100vh - (var(--shell-pad-y) * 2));
+  min-height: 480px;
+}
+
+.sidebar-rail {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--sidebar-rail-width);
+  height: 100%;
+  padding: 10px 9px;
+  border-radius: var(--radius-2xl);
+  border: 1px solid var(--glass-border);
+  background:
+    linear-gradient(175deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015) 40%),
+    var(--sidebar-bg);
+  backdrop-filter: blur(var(--blur-1)) saturate(140%);
+  -webkit-backdrop-filter: blur(var(--blur-1)) saturate(140%);
+  box-shadow: var(--shadow-2);
+  overflow: hidden;
+  transition:
+    width var(--motion-overlay) var(--ease-out),
+    box-shadow var(--motion-overlay) var(--ease-out);
+  will-change: width;
+}
+
+.sidebar-rail.is-expanded,
+.sidebar-rail:has(:focus-visible) {
+  width: var(--sidebar-expanded-width);
+  box-shadow: 0 40px 90px -40px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.04);
+}
+
+.rail-brand {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 6px;
+  margin-bottom: 8px;
+  flex-shrink: 0;
+}
+
+.rail-mark {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 13px;
+  background:
+    radial-gradient(120% 120% at 20% 0%, rgba(255, 255, 255, 0.32), transparent 55%),
+    linear-gradient(150deg, #7a68ec, var(--violet) 55%, #4b3fb0);
+  color: #fff;
+  box-shadow: var(--glow-violet), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.04em;
+}
+
+.rail-wordmark {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+  pointer-events: none;
+}
+
+.sidebar-rail.is-expanded .rail-wordmark,
+.sidebar-rail:has(:focus-visible) .rail-wordmark {
+  opacity: 1;
+  transform: none;
+}
+
+.brand-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.brand-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--text-subtle);
+  white-space: nowrap;
+}
+
+.rail-collapse {
+  position: absolute;
+  right: 2px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-subtle);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--motion-base) var(--ease-out), background var(--motion-micro) var(--ease-soft);
+}
+.sidebar-rail.is-expanded .rail-collapse {
+  opacity: 1;
+}
+.rail-collapse:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.rail-nav {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 4px 0 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  scrollbar-width: none;
+}
+.rail-nav::-webkit-scrollbar {
+  width: 0;
+}
+
+.rail-section {
+  height: 10px;
+  margin: 10px 0 6px;
+  padding: 0 10px;
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: transparent;
+  white-space: nowrap;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  transition: color var(--motion-base) var(--ease-out), height var(--motion-base) var(--ease-out);
+}
+.sidebar-rail.is-expanded .rail-section {
+  height: 16px;
+  color: var(--text-subtle);
+  border-top-color: transparent;
+  display: flex;
+  align-items: center;
+}
+
+.rail-link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 42px;
+  min-height: 42px;
+  padding: 0 11px;
+  border-radius: 12px;
+  color: var(--sidebar-muted);
+  border: 1px solid transparent;
+  background: transparent;
+  transition:
+    background var(--motion-micro) var(--ease-soft),
+    color var(--motion-micro) var(--ease-soft),
+    border-color var(--motion-micro) var(--ease-soft);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.rail-link svg {
+  flex: 0 0 19px;
+  width: 19px;
+  height: 19px;
+  stroke-width: 1.7;
+}
+
+.rail-link:hover {
+  background: var(--sidebar-hover);
+  color: #fff;
+}
+
+.rail-link.active {
+  background: linear-gradient(90deg, rgba(var(--violet-rgb), 0.3), rgba(var(--violet-rgb), 0.1));
+  border-color: rgba(var(--violet-rgb), 0.34);
+  color: #fff;
+}
+
+.rail-link.active::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 2px;
+  border-radius: 0 3px 3px 0;
+  background: linear-gradient(180deg, #a89bff, var(--violet));
+  box-shadow: 0 0 14px rgba(var(--violet-rgb), 0.9);
+}
+
+.rail-link.active svg {
+  color: #cbc3ff;
+}
+
+.rail-label {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  opacity: 0;
+  transform: translateX(-6px);
+  transition:
+    opacity var(--motion-base) var(--ease-out),
+    transform var(--motion-base) var(--ease-out);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.sidebar-rail.is-expanded .rail-label,
+.sidebar-rail:has(:focus-visible) .rail-label {
+  opacity: 1;
+  transform: none;
+}
+
+.rail-tooltip {
+  position: fixed;
+  z-index: 90;
+  left: calc(var(--sidebar-rail-width) + 16px);
+  transform: translateY(-50%);
+  padding: 6px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-4);
+  backdrop-filter: blur(var(--blur-3));
+  -webkit-backdrop-filter: blur(var(--blur-3));
+  box-shadow: var(--shadow-2);
+  font-family: var(--font-display);
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: fade-in 120ms var(--ease-out) both;
+}
+
+.rail-foot {
+  flex-shrink: 0;
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.status-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.status-row span:not(.dot) {
+  opacity: 1;
+  transition: opacity var(--motion-base) var(--ease-out);
+}
+
+/* Collapsed rail: no clipped label fragments, just the live status dot */
+.sidebar-rail:not(.is-expanded) .status-card {
+  padding: 10px 0;
+  background: transparent;
+  border-color: transparent;
+}
+.sidebar-rail:not(.is-expanded) .status-row {
+  justify-content: center;
+}
+.sidebar-rail:not(.is-expanded) .status-text,
+.sidebar-rail:not(.is-expanded) .status-detail {
+  display: none;
+}
+
+.status-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--text-subtle);
+  text-transform: uppercase;
+}
+
+.dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  box-shadow: 0 0 0 3px rgba(var(--teal-rgb), 0.18);
+  flex: 0 0 6px;
+}

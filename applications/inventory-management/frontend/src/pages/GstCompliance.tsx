@@ -1,14 +1,11 @@
 import { useEffect, useState } from 'react';
-import {
-  FileText, Download, Eye, Plus, RefreshCw, Search, Calendar,
-  Truck, X, Receipt,
-} from 'lucide-react';
+import { FileText, Eye, Plus, RefreshCw, Search, Calendar, Truck, Receipt } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
-import { Badge, Empty, ErrorNote, Field, Modal, Panel, SkeletonRows } from '../components/ui';
+import { Badge, Empty, Field, Modal, Panel, SkeletonRows } from '../components/ui';
 import PageHeader from '../components/layout/PageHeader';
-import { dateOnly, int, money, monthLabel, round2 } from '../lib/format';
+import { dateOnly, int, money, monthLabel } from '../lib/format';
 import type { GstSummary, Gstr1Response, TcsLiabilityResponse, EwayBill, GstPeriod } from '../types';
 
 type EwayDraft = {

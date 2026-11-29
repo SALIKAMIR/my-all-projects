@@ -69,7 +69,12 @@
 
 /* The ambient environment is static for users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .aurora__bloom {
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .aurora__bloom {
     animation: none;
   }
+}
+
+/* Subtle strips continuous ambient motion; Full keeps it, even over OS reduction. */
+:root[data-motion="subtle"] .aurora__bloom {
+  animation: none;
 }

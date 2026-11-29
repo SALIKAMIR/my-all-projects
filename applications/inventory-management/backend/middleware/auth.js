@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { get } from '../db.js';
+import { get, run } from '../db.js';
+import { isAdminUser } from '../lib/access.js';
 
 /**
  * Session boundary for the Inventory OS API.
@@ -54,17 +55,21 @@ export function localDevSessionEnabled(req) {
   return isLoopback(req.socket?.remoteAddress);
 }
 
+export function cleanupExpiredSessions() {
+  run('DELETE FROM user_sessions WHERE expires_at <= ?', new Date().toISOString());
+}
+
 export function resolveSession(token) {
   if (!token) return null;
+  const hashed = hashToken(token);
   const session = get(
     'SELECT token, user_id, expires_at FROM user_sessions WHERE token = ?',
-    hashToken(token),
+    hashed,
   );
   if (!session) return null;
 
   if (new Date(session.expires_at).getTime() <= Date.now()) {
-    // Expired sessions are removed so the table does not grow without bound.
-    get('SELECT 1');
+    run('DELETE FROM user_sessions WHERE token = ?', hashed);
     return null;
   }
 
@@ -104,4 +109,24 @@ export function requirePermission(flag) {
     if (!req.user[flag]) return res.status(403).json({ error: `Missing permission: ${flag}` });
     next();
   };
+}
+
+/** Requires the Inventory application entitlement. */
+export function requireInventoryAccess(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required' });
+  if (req.localDevSession) return next();
+  if (!req.user.app_inventory_access) {
+    return res.status(403).json({ error: 'Inventory access is not enabled for this account' });
+  }
+  next();
+}
+
+/** Requires an administrator role; local development keeps its explicit bypass. */
+export function requireAdmin(req, res, next) {
+  if (!req.user) return res.status(401).json({ error: 'Authentication required' });
+  if (req.localDevSession) return next();
+  if (!isAdminUser(req.user)) {
+    return res.status(403).json({ error: 'Administrator access is required' });
+  }
+  next();
 }

@@ -1,31 +1,18 @@
 import { useState } from 'react';
-import {
-  ArrowRightLeft,
-  Building2,
-  CheckCircle2,
-  ClipboardCheck,
-  Eye,
-  Layers,
-  MapPin,
-  Plus,
-  RefreshCw,
-  Search,
-  Truck,
-  Warehouse as WarehouseIcon,
-} from 'lucide-react';
+import { ArrowRightLeft, CheckCircle2, ClipboardCheck, Layers, Plus, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
 import { money, int, dateTime } from '../lib/format';
 import { Panel, Modal, EmptyState } from '../components/ui';
-import type { Warehouse as WarehouseType, StockReconciliationSession, WarehouseLocation } from '../types';
+import type { StockReconciliationSession } from '../types';
 
 export default function Warehouses() {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<'warehouses' | 'transfers' | 'reconciliation' | 'locations'>('warehouses');
 
   // Warehouses state
-  const { data: whData, loading: whLoading, refresh: refreshWh } = useApi(() => api.warehouses({ limit: 50 }));
+  const { data: whData, refresh: refreshWh } = useApi(() => api.warehouses({ limit: 50 }));
   const [warehouseModal, setWarehouseModal] = useState(false);
   const [whForm, setWhForm] = useState({ name: '', code: '', address: '', city: '', state: '', pincode: '', contact_name: '', phone: '' });
 
@@ -33,6 +20,10 @@ export default function Warehouses() {
   const { data: transferData, refresh: refreshTransfers } = useApi(() => api.transfers({ limit: 50 }));
   const [transferModal, setTransferModal] = useState(false);
   const [transferForm, setTransferForm] = useState({ from_warehouse_id: '', to_warehouse_id: '', notes: '', items: [] as { product_id: number; quantity: number }[] });
+  const { data: transferSource } = useApi(
+    () => (transferForm.from_warehouse_id ? api.warehouse(Number(transferForm.from_warehouse_id)) : Promise.resolve(null)),
+    [transferForm.from_warehouse_id],
+  );
 
   // Reconciliation state
   const { data: reconData, refresh: refreshRecon } = useApi(() => api.reconciliationSessions());
@@ -53,6 +44,7 @@ export default function Warehouses() {
 
   const warehouses = whData?.items || [];
   const transfers = transferData?.items || [];
+  const sourceProducts = transferSource?.products || [];
   const reconciliations = reconData?.items || [];
 
   const handleCreateWarehouse = async (e: React.FormEvent) => {
@@ -112,6 +104,67 @@ export default function Warehouses() {
       refreshWh();
     } catch (err: any) {
       toast.show(err.message || 'Commit failed', 'rose');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCreateTransfer = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!transferForm.from_warehouse_id || !transferForm.to_warehouse_id) {
+      toast.show('Select both source and destination warehouses.', 'warning');
+      return;
+    }
+    if (transferForm.from_warehouse_id === transferForm.to_warehouse_id) {
+      toast.show('Source and destination must be different.', 'warning');
+      return;
+    }
+    const items = transferForm.items.filter((item) => item.product_id && item.quantity > 0);
+    if (!items.length) {
+      toast.show('Add at least one transfer line.', 'warning');
+      return;
+    }
+    setIsBusy(true);
+    try {
+      await api.createTransfer({
+        from_warehouse_id: Number(transferForm.from_warehouse_id),
+        to_warehouse_id: Number(transferForm.to_warehouse_id),
+        notes: transferForm.notes,
+        items,
+      });
+      toast.show('Stock transfer created as pending.', 'emerald');
+      setTransferModal(false);
+      setTransferForm({ from_warehouse_id: '', to_warehouse_id: '', notes: '', items: [] });
+      refreshTransfers();
+    } catch (err: any) {
+      toast.show(err.message || 'Failed to create transfer', 'rose');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCompleteTransfer = async (id: number) => {
+    setIsBusy(true);
+    try {
+      await api.completeTransfer(id);
+      toast.show('Transfer completed and stock moved.', 'emerald');
+      refreshTransfers();
+      refreshWh();
+    } catch (err: any) {
+      toast.show(err.message || 'Failed to complete transfer', 'rose');
+    } finally {
+      setIsBusy(false);
+    }
+  };
+
+  const handleCancelTransfer = async (id: number) => {
+    setIsBusy(true);
+    try {
+      await api.cancelTransfer(id);
+      toast.show('Transfer cancelled.', 'info');
+      refreshTransfers();
+    } catch (err: any) {
+      toast.show(err.message || 'Failed to cancel transfer', 'rose');
     } finally {
       setIsBusy(false);
     }
@@ -245,7 +298,27 @@ export default function Warehouses() {
 
       {/* Tab 2: Inter-Warehouse Transfers */}
       {activeTab === 'transfers' ? (
-        <Panel title="Stock Transfers" flush>
+        <Panel
+          title="Stock Transfers"
+          actions={
+            <button
+              className="btn sm primary"
+              onClick={() => {
+                setTransferForm({
+                  from_warehouse_id: warehouses[0] ? String(warehouses[0].id) : '',
+                  to_warehouse_id: warehouses[1] ? String(warehouses[1].id) : '',
+                  notes: '',
+                  items: [],
+                });
+                setTransferModal(true);
+              }}
+            >
+              <ArrowRightLeft size={14} />
+              <span>New Transfer</span>
+            </button>
+          }
+          flush
+        >
           {transfers.length ? (
             <div className="table-wrap">
               <table className="table">
@@ -257,6 +330,7 @@ export default function Warehouses() {
                     <th className="num">Quantity</th>
                     <th>Status</th>
                     <th>Initiated At</th>
+                    <th style={{ textAlign: 'right' }}>Actions</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -267,11 +341,23 @@ export default function Warehouses() {
                       <td>{t.to_warehouse_name}</td>
                       <td className="num" style={{ fontWeight: 600 }}>{t.total_qty} units</td>
                       <td>
-                        <span className={`badge ${t.status === 'received' ? 'active' : 'warning'}`}>
+                        <span className={`badge ${t.status === 'completed' ? 'active' : t.status === 'cancelled' ? 'danger' : 'warning'}`}>
                           {t.status?.toUpperCase()}
                         </span>
                       </td>
                       <td style={{ fontSize: 12, color: 'var(--text-muted)' }}>{dateTime(t.created_at)}</td>
+                      <td style={{ textAlign: 'right' }}>
+                        {t.status === 'pending' ? (
+                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                            <button className="btn sm" onClick={() => handleCompleteTransfer(t.id)} disabled={isBusy}>
+                              <CheckCircle2 size={13} /> Complete
+                            </button>
+                            <button className="btn sm ghost" onClick={() => handleCancelTransfer(t.id)} disabled={isBusy}>
+                              Cancel
+                            </button>
+                          </div>
+                        ) : null}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -552,6 +638,125 @@ export default function Warehouses() {
             </div>
           </div>
         ) : null}
+      </Modal>
+
+      {/* New Stock Transfer Modal */}
+      <Modal
+        open={transferModal}
+        onClose={() => setTransferModal(false)}
+        title="Inter-Warehouse Stock Transfer"
+        sub="Create a pending transfer, then complete it when the stock physically moves."
+        size="lg"
+        footer={
+          <>
+            <button className="btn" onClick={() => setTransferModal(false)} disabled={isBusy}>Cancel</button>
+            <button className="btn primary" onClick={handleCreateTransfer} disabled={isBusy}>
+              {isBusy ? 'Creating...' : 'Create Transfer'}
+            </button>
+          </>
+        }
+      >
+        <form onSubmit={handleCreateTransfer} className="form-grid">
+          <div className="field">
+            <label className="label">From Warehouse *</label>
+            <select
+              className="select"
+              required
+              value={transferForm.from_warehouse_id}
+              onChange={(e) => setTransferForm((prev) => ({ ...prev, from_warehouse_id: e.target.value, items: [] }))}
+            >
+              <option value="">Select source...</option>
+              {warehouses.map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
+              ))}
+            </select>
+          </div>
+          <div className="field">
+            <label className="label">To Warehouse *</label>
+            <select
+              className="select"
+              required
+              value={transferForm.to_warehouse_id}
+              onChange={(e) => setTransferForm((prev) => ({ ...prev, to_warehouse_id: e.target.value }))}
+            >
+              <option value="">Select destination...</option>
+              {warehouses.filter((warehouse) => String(warehouse.id) !== transferForm.from_warehouse_id).map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field span-2">
+            <div className="between" style={{ marginBottom: 6 }}>
+              <label className="label">Transfer Lines *</label>
+              <button
+                type="button"
+                className="btn sm ghost"
+                onClick={() => setTransferForm((prev) => ({ ...prev, items: [...prev.items, { product_id: 0, quantity: 1 }] }))}
+                disabled={!transferForm.from_warehouse_id}
+              >
+                <Plus size={13} /> Add line
+              </button>
+            </div>
+            {transferForm.items.length ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {transferForm.items.map((item, index) => {
+                  const source = sourceProducts.find((product) => product.product_id === item.product_id);
+                  return (
+                    <div key={index} className="row" style={{ gap: 8 }}>
+                      <select
+                        className="select"
+                        style={{ flex: 1 }}
+                        value={item.product_id || ''}
+                        onChange={(e) => setTransferForm((prev) => ({
+                          ...prev,
+                          items: prev.items.map((line, i) => (i === index ? { ...line, product_id: Number(e.target.value) } : line)),
+                        }))}
+                      >
+                        <option value="">Select product...</option>
+                        {sourceProducts.map((product) => (
+                          <option key={product.product_id} value={product.product_id}>
+                            {product.sku} · {product.name} — {product.stock} available
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        className="input line-input"
+                        type="number"
+                        min="1"
+                        max={source?.stock ?? undefined}
+                        value={item.quantity}
+                        onChange={(e) => setTransferForm((prev) => ({
+                          ...prev,
+                          items: prev.items.map((line, i) => (i === index ? { ...line, quantity: Number(e.target.value) } : line)),
+                        }))}
+                      />
+                      <button
+                        type="button"
+                        className="btn icon sm ghost"
+                        onClick={() => setTransferForm((prev) => ({ ...prev, items: prev.items.filter((_, i) => i !== index) }))}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="muted" style={{ fontSize: 12 }}>Add a line after choosing the source warehouse.</div>
+            )}
+          </div>
+
+          <div className="field span-2">
+            <label className="label">Notes</label>
+            <textarea
+              className="textarea"
+              value={transferForm.notes}
+              onChange={(e) => setTransferForm((prev) => ({ ...prev, notes: e.target.value }))}
+              placeholder="Dispatch reference, vehicle, or receiving instructions..."
+            />
+          </div>
+        </form>
       </Modal>
 
       {/* New Warehouse Facility Modal */}

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { all, get, run, tx, logActivity } from '../db.js';
 import { clamp, num, str } from '../utils.js';
+import { applyStockDelta, resolveWarehouseId, warehouseStock } from '../lib/stock.js';
 
 export const movementsRouter = Router();
 
@@ -68,23 +69,23 @@ movementsRouter.post('/adjust', (req, res) => {
     return res.status(404).json({ error: 'Product not found.' });
   }
 
-  // Prevent negative inventory when decreasing beyond current stock
-  if (qty < 0 && (product.stock + qty) < 0) {
-    return res.status(400).json({ error: `Cannot adjust stock below zero. Current stock: ${product.stock}, deduction requested: ${Math.abs(qty)}` });
+  const warehouseId = resolveWarehouseId(b.warehouse_id);
+  const available = warehouseStock(productId, warehouseId);
+
+  // Prevent negative inventory when decreasing beyond the selected warehouse stock.
+  if (qty < 0 && (available + qty) < 0) {
+    return res.status(400).json({ error: `Cannot adjust stock below zero. Available in this warehouse: ${available}, deduction requested: ${Math.abs(qty)}` });
   }
 
   const type = qty > 0 ? 'in' : 'out';
 
   tx(() => {
+    applyStockDelta(productId, warehouseId, qty);
+
     run(
       `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
        VALUES (?, ?, ?, ?, ?, ?, ?)`,
       productId, type, qty, reason, reference, product.cost_price, actor
-    );
-
-    run(
-      `UPDATE products SET stock = stock + ?, updated_at = datetime('now') WHERE id = ?`,
-      qty, productId
     );
 
     logActivity({

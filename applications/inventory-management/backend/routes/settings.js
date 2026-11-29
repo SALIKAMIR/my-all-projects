@@ -4,6 +4,7 @@ import { str } from '../utils.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { requireAdmin } from '../middleware/auth.js';
 
 export const settingsRouter = Router();
 
@@ -20,7 +21,7 @@ settingsRouter.get('/', (_req, res) => {
   res.json({ settings });
 });
 
-settingsRouter.put('/', (req, res) => {
+settingsRouter.put('/', requireAdmin, (req, res) => {
   const body = req.body ?? {};
   for (const [key, value] of Object.entries(body)) {
     run(
@@ -39,7 +40,7 @@ settingsRouter.put('/', (req, res) => {
 });
 
 // Database diagnostics and backup endpoint
-settingsRouter.get('/diagnostics', (_req, res) => {
+settingsRouter.get('/diagnostics', requireAdmin, (_req, res) => {
   try {
     const stats = fs.statSync(dbFile);
     const tableCounts = {
@@ -69,7 +70,7 @@ settingsRouter.get('/diagnostics', (_req, res) => {
   }
 });
 
-settingsRouter.post('/backup', (_req, res) => {
+settingsRouter.post('/backup', requireAdmin, (_req, res) => {
   try {
     const backupDir = path.join(dataDir, 'backups');
     fs.mkdirSync(backupDir, { recursive: true });

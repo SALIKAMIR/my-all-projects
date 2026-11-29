@@ -1,23 +1,15 @@
 import { useState, type FormEvent } from 'react';
-import {
-  AlertCircle,
-  CheckCircle2,
-  Play,
-  Plus,
-  RefreshCw,
-  Trash2,
-  Zap,
-} from 'lucide-react';
+import { Play, Plus, Trash2, Zap } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
 import { dateTime } from '../lib/format';
 import { Panel, Modal, EmptyState } from '../components/ui';
-import type { AutomationRule } from '../types';
+
 
 export default function AutomationApp() {
   const toast = useToast();
-  const { data, loading, refresh } = useApi(api.automations, []);
+  const { data, refresh } = useApi(api.automations, []);
 
   const [modalOpen, setModalOpen] = useState(false);
   const [form, setForm] = useState({

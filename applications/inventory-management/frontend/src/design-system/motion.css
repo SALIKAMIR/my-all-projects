@@ -164,22 +164,31 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) *,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) *::before,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-  .route-enter,
-  .route-shell,
-  .workspace-enter,
-  .stagger > *,
-  .chart-canvas,
-  .tab-enter {
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .route-enter,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .route-shell,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .workspace-enter,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .stagger > *,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .chart-canvas,
+  :root:not([data-motion="full"]):not([data-motion="subtle"]) .tab-enter {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* An explicit Off preference is static even when the operating system allows motion. */
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+  scroll-behavior: auto !important;
 }

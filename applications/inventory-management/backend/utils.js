@@ -27,6 +27,8 @@ export const str = (value, fallback = '') =>
 
 export const nowSql = () => new Date().toISOString().slice(0, 19).replace('T', ' ');
 
+export const actorOf = (req) => str(req?.user?.username, 'operator') || 'operator';
+
 export function requireFields(body, fields) {
   for (const field of fields) {
     const value = body?.[field];

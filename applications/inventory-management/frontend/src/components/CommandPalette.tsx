@@ -1,27 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../api';
-import {
-  Search,
-  Command,
-  ArrowRight,
-  Boxes,
-  Users,
-  LayoutDashboard,
-  Building2,
-  Settings,
-  ShieldCheck,
-  FolderKanban,
-  BookOpen,
-  LifeBuoy,
-  Lightbulb,
-  FileCheck,
-  Calendar,
-  Compass,
-  Sliders,
-  Network,
-  Zap,
-} from 'lucide-react';
+import { Search, Boxes, Users, LayoutDashboard, Building2, Settings, FolderKanban, BookOpen, LifeBuoy, Lightbulb, FileCheck, Calendar, Compass, Sliders, Network, Zap } from 'lucide-react';
 
 interface CommandItem {
   id: string;

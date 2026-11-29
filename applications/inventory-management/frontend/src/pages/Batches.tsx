@@ -1,17 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  AlertTriangle, Check, Clock, Edit, History, Package, Plus, RefreshCw,
-  Search, Trash2, Truck, X, Warehouse,
-} from 'lucide-react';
+import { AlertTriangle, Clock, Edit, History, Package, Plus, RefreshCw, Search, Trash2, Truck } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
 import { Badge, Empty, ErrorNote, Field, Modal, Panel, SkeletonRows } from '../components/ui';
 import PageHeader from '../components/layout/PageHeader';
-import {
-  dateOnly, int, money, monthLabel, relTime, round2, TONES,
-} from '../lib/format';
-import type { Batch, ExpiryAlert, ExpiryAlertResponse, WarehouseProductListResponse } from '../types';
+import { dateOnly, int, money } from '../lib/format';
+import type { Batch, ExpiryAlert } from '../types';
 
 type Draft = {
   batch_number: string;
@@ -53,8 +48,7 @@ export default function Batches() {
   const [detail, setDetail] = useState<Batch | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<Batch | null>(null);
-
-  const [alertAck, setAlertAck] = useState<number | null>(null);
+  const [, setAlertAck] = useState<number | null>(null);
 
   const batchResult = useApi(
     () => api.batches({ q: query.q || undefined, product_id: query.product_id ? Number(query.product_id) : undefined, warehouse_id: query.warehouse_id ? Number(query.warehouse_id) : undefined, status: query.status || undefined, page: query.page, limit: query.limit, sort: query.sort }),
@@ -77,7 +71,6 @@ export default function Batches() {
   const error = alertsOnly ? alertResult.error : batchResult.error;
   const reload = alertsOnly ? alertResult.reload : batchResult.reload;
   const items = (data?.items ?? []);
-  const total = (data?.total ?? 0);
   const pages = useMemo(() => {
     const t = (data?.pages ?? 1);
     const c = (data?.page ?? 1);

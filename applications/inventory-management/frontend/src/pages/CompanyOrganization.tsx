@@ -1,27 +1,16 @@
 import { useState, useEffect } from 'react';
-import {
-  Building2,
-  CheckCircle2,
-  FileText,
-  Globe,
-  MapPin,
-  Plus,
-  Save,
-  Shield,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { Plus, Save, Trash2 } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
 import { Panel, Modal, EmptyState } from '../components/ui';
-import type { CompanyProfile, CompanyOwner } from '../types';
+import type { CompanyProfile } from '../types';
 
 export default function CompanyOrganization() {
   const toast = useToast();
   const [activeTab, setActiveTab] = useState<'profile' | 'structure' | 'owners'>('profile');
 
-  const { data, loading, refresh } = useApi(api.companyProfile, []);
+  const { data, refresh } = useApi(api.companyProfile, []);
   const [profileForm, setProfileForm] = useState<CompanyProfile>({
     legal_name: '',
     trading_name: '',

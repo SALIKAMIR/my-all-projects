@@ -21,6 +21,8 @@
 
 SQLite (node:sqlite) with an in-app integration_events table used for local cross-module event logging. No authenticated inbound API for other applications yet.
 
+Warehouse stock (`product_warehouse`) is authoritative; `products.stock` is a maintained roll-up. `backend/lib/stock.js` owns every stock mutation and repairs legacy drift once at startup. Purchases, sales, transfers, returns and batches all resolve an active warehouse before changing stock.
+
 - Frontend source: `frontend/` — entry `frontend/src/main.tsx`
 - Backend source: `backend/` — entry `backend/index.js`
 - Database artefacts: database/migrations/ (0 entries), database/schemas/ (1 entries)
@@ -129,21 +131,24 @@ reports `partial`.
 | `npm run dev:web` | `vite` |
 | `npm run build` | `tsc --noEmit && vite build` |
 | `npm run start` | `node backend/index.js` |
-| `npm run test` | `node tests/api.test.js && node frontend/src/lib/chart-utils.test.ts` |
+| `npm run test` | `node tests/run-api-tests.mjs && node frontend/src/lib/chart-utils.test.ts` |
 | `npm run test:charts` | `node frontend/src/lib/chart-utils.test.ts` |
 | `npm run preview` | `vite preview` |
 
 ## Known limitations
 
-- The frontend has no login screen; the API rejects unauthenticated requests, so a session must be created out-of-band or `ALLOW_LOCAL_DEV_SESSION` enabled on loopback for development.
-- `frontend/src/types.ts` (~1.2k lines), `Dashboard.tsx` (~1.2k) and `glass.css` (~2k) remain unsplit.
-- The API test suite starts the server against the local SQLite file; it was not executed in this phase.
+- Sessions are bearer tokens kept in browser localStorage; a strict CSP and XSS review are required before exposing the app to untrusted content.
+- Local development can still bypass the login screen on loopback when the API runs outside production and `ALLOW_LOCAL_DEV_SESSION` is not `0`; keep it `0` in shared environments.
+- `types.ts`, `glass.css`, `EcosystemHub.tsx` and `Dashboard.tsx` are split into focused modules; Dashboard tabs live under `frontend/src/pages/dashboard/`.
+- No automated browser test covers the login form; the API auth suite covers admin-only routes, role validation, inventory entitlement, deactivation, session revocation, expired-session cleanup, password changes and login throttling against a throwaway SQLite database. The main admin and operator flows were also checked manually in a browser against an isolated preview database.
+- Sales use FEFO batch allocation and reject expired batch stock. Unbatched warehouse stock is represented by an `AUTO-*` batch when first consumed; legacy returns fall back to that batch when no original allocation exists.
+- Batch allocation and transaction rollback are covered by the batch integrity suite. Existing databases get the additive `sale_item_batches` and `return_item_batches` tables/indexes through the idempotent startup migration in `backend/db.js`.
 
 ## Status
 
-- Frontend: source organised; build not executed in this phase
-- Backend: source organised; build not executed in this phase
-- Database: schema/migrations present (sqlite); connection not exercised in this phase
-- Authentication: bearer-session — implemented, verified statically only
+- Frontend: source organised; `npm run build` passes (TypeScript + Vite)
+- Backend: source organised; login and logout exercised against a throwaway SQLite database
+- Database: schema/migrations present (sqlite); exercised by the API test suite
+- Authentication: bearer-session — browser login, session restore, logout, role-based admin controls and operator entitlement enforced; API contract verified against a throwaway database
 - Integration: declared only (`partial`)
 - Export: ready — `node tooling/project-export/export.mjs --app inventory-management`

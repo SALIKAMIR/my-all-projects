@@ -3,19 +3,8 @@ import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
 import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  MessageSquare,
-  Users,
-  Pin,
-  Send,
-  Plus,
-  CheckCircle2,
-  Clock,
-  AlertCircle,
-  Briefcase,
-  Megaphone,
-} from 'lucide-react';
-import type { WorkspaceChannel, WorkspaceMessage, WorkspaceTask } from '../types';
+import { MessageSquare, Pin, Send, Plus, CheckCircle2, Briefcase, Megaphone } from 'lucide-react';
+import type { WorkspaceTask } from '../types';
 import { dateTime } from '../lib/format';
 
 export default function Workspace() {

@@ -6,7 +6,14 @@
 @import './design-system/tokens.css';
 @import './design-system/typography.css';
 @import './design-system/background.css';
-@import './design-system/glass.css';
+@import './design-system/glass-shell.css';
+@import './design-system/glass-workspace.css';
+@import './design-system/glass-components.css';
+@import './design-system/glass-overlays.css';
+@import './design-system/glass-data.css';
+@import './design-system/glass-modules.css';
 @import './design-system/dashboard.css';
+@import './design-system/auth.css';
 @import './design-system/motion.css';
 @import './design-system/responsive.css';
+@import './design-system/experience.css';

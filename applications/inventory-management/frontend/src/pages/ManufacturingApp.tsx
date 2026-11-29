@@ -1,11 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { Layers, Factory, ArrowDownRight, Plus, RefreshCw, AlertTriangle } from 'lucide-react';
+import { ArrowDownRight, Plus } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { money } from '../lib/format';
 import { Badge, ErrorNote, Modal, Panel, SkeletonRows, Stat } from '../components/ui';
 import { useToast } from '../components/Toast';
-import type { RawMaterial, RawMaterialUsage } from '../types';
 
 export default function ManufacturingApp() {
   const toast = useToast();

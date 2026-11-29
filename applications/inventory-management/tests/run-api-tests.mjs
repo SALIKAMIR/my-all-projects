@@ -10,6 +10,9 @@ process.env.NEXUS_DB_PATH = join(dir, 'test-nexus.db')
 
 try {
   await import('./api.test.js')
+  await import('./stock-integrity.test.js')
+  await import('./batch-integrity.test.js')
+  await import('./auth.test.js')
 } finally {
   // Best effort: Windows may still hold the SQLite handle, which leaves a small
   // file in the OS temp directory rather than touching application data.

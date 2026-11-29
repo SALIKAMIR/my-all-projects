@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { all, get, logActivity, run, tx } from '../db.js';
 import { bad, clamp, notFound, num, nowSql, requireFields, round2, str } from '../utils.js';
+import { applyStockDelta, resolveWarehouseId, setWarehouseStock, warehouseStock } from '../lib/stock.js';
 
 export const productsRouter = Router();
 
@@ -120,37 +121,43 @@ productsRouter.post('/', (req, res) => {
   const sku = str(body.sku).toUpperCase();
   if (get('SELECT id FROM products WHERE sku = ?', sku)) bad(`SKU ${sku} already exists`);
 
-  const result = run(
-    `INSERT INTO products (sku, name, description, hsn_code, category_id, supplier_id, cost_price, sell_price, gst_rate, stock,
-       reorder_level, unit, location, barcode, emoji, status)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active')`,
-    sku,
-    str(body.name),
-    str(body.description),
-    str(body.hsn_code, ''),
-    body.category_id ? num(body.category_id) : null,
-    body.supplier_id ? num(body.supplier_id) : null,
-    round2(num(body.cost_price)),
-    round2(num(body.sell_price)),
-    num(body.gst_rate, 5),
-    Math.max(0, Math.trunc(num(body.stock))),
-    Math.max(0, Math.trunc(num(body.reorder_level, 5))),
-    str(body.unit, 'piece') || 'piece',
-    str(body.location),
-    str(body.barcode),
-    str(body.emoji, '📦') || '📦',
-  );
-
-  if (num(body.stock) > 0) {
-    run(
-      `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
-       VALUES (?, 'in', ?, 'Opening stock', ?, ?, 'operator')`,
-      result.lastId,
-      Math.trunc(num(body.stock)),
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
+  const openingStock = Math.max(0, Math.trunc(num(body.stock)));
+  const result = tx(() => {
+    const created = run(
+      `INSERT INTO products (sku, name, description, hsn_code, category_id, supplier_id, cost_price, sell_price, gst_rate, stock,
+         reorder_level, unit, location, barcode, emoji, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, ?, 'active')`,
       sku,
+      str(body.name),
+      str(body.description),
+      str(body.hsn_code, ''),
+      body.category_id ? num(body.category_id) : null,
+      body.supplier_id ? num(body.supplier_id) : null,
       round2(num(body.cost_price)),
+      round2(num(body.sell_price)),
+      num(body.gst_rate, 5),
+      Math.max(0, Math.trunc(num(body.reorder_level, 5))),
+      str(body.unit, 'piece') || 'piece',
+      str(body.location),
+      str(body.barcode),
+      str(body.emoji, '📦') || '📦',
     );
-  }
+
+    if (openingStock > 0) {
+      applyStockDelta(created.lastId, warehouseId, openingStock);
+      run(
+        `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
+         VALUES (?, 'in', ?, 'Opening stock', ?, ?, 'operator')`,
+        created.lastId,
+        openingStock,
+        sku,
+        round2(num(body.cost_price)),
+      );
+    }
+
+    return created;
+  });
 
   logActivity({
     action: 'created',
@@ -174,12 +181,12 @@ productsRouter.put('/:id', (req, res) => {
   if (clash) bad(`SKU ${sku} already exists`);
 
   const nextStock = body.stock === undefined ? current.stock : Math.max(0, Math.trunc(num(body.stock)));
-  const delta = nextStock - current.stock;
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
 
   tx(() => {
     run(
       `UPDATE products SET sku = ?, name = ?, description = ?, hsn_code = ?, category_id = ?, supplier_id = ?,
-         cost_price = ?, sell_price = ?, gst_rate = ?, stock = ?, reorder_level = ?, unit = ?, location = ?,
+         cost_price = ?, sell_price = ?, gst_rate = ?, reorder_level = ?, unit = ?, location = ?,
          barcode = ?, emoji = ?, updated_at = ? WHERE id = ?`,
       sku,
       str(body.name, current.name),
@@ -190,7 +197,6 @@ productsRouter.put('/:id', (req, res) => {
       round2(num(body.cost_price, current.cost_price)),
       round2(num(body.sell_price, current.sell_price)),
       num(body.gst_rate, current.gst_rate ?? 5),
-      nextStock,
       Math.max(0, Math.trunc(num(body.reorder_level, current.reorder_level))),
       str(body.unit, current.unit) || 'piece',
       str(body.location, current.location),
@@ -199,12 +205,14 @@ productsRouter.put('/:id', (req, res) => {
       nowSql(),
       id,
     );
-    if (delta !== 0) {
+
+    if (body.stock !== undefined && nextStock !== current.stock) {
+      applyStockDelta(id, warehouseId, nextStock - current.stock);
       run(
         `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
          VALUES (?, 'set', ?, 'Manual stock edit', ?, ?, 'operator')`,
         id,
-        delta,
+        nextStock - current.stock,
         sku,
         round2(num(body.cost_price, current.cost_price)),
       );
@@ -245,20 +253,18 @@ productsRouter.post('/:id/adjust', (req, res) => {
   const body = req.body ?? {};
   const type = str(body.type, 'in');
   const qty = Math.trunc(num(body.quantity));
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
   if (!['in', 'out', 'set'].includes(type)) bad('type must be in, out or set');
   if (type !== 'set' && qty <= 0) bad('quantity must be greater than zero');
   if (type === 'set' && qty < 0) bad('quantity cannot be negative');
 
-  let delta = 0;
-  if (type === 'in') delta = qty;
-  else if (type === 'out') {
-    if (qty > product.stock) bad(`Only ${product.stock} units available`);
-    delta = -qty;
-  } else delta = qty - product.stock;
+  const available = warehouseStock(id, warehouseId);
+  const delta = type === 'in' ? qty : type === 'out' ? -qty : qty - available;
 
-  const next = product.stock + delta;
   tx(() => {
-    run('UPDATE products SET stock = ?, updated_at = ? WHERE id = ?', next, nowSql(), id);
+    if (type === 'set') setWarehouseStock(id, warehouseId, qty);
+    else applyStockDelta(id, warehouseId, delta);
+
     run(
       `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor, created_at)
        VALUES (?, ?, ?, ?, ?, ?, 'operator', ?)`,
@@ -303,33 +309,36 @@ productsRouter.post('/:id/variants', (req, res) => {
   const stock = Math.max(0, Math.trunc(num(body.stock, 0)));
   const costPrice = body.cost_price !== undefined ? round2(num(body.cost_price)) : product.cost_price;
   const sellPrice = body.sell_price !== undefined ? round2(num(body.sell_price)) : product.sell_price;
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
 
-  const result = run(
-    `INSERT INTO product_variants (product_id, sku, name, attribute_name, attribute_value, barcode, cost_price, sell_price, stock)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    id,
-    sku,
-    str(body.name),
-    str(body.attribute_name, 'Size'),
-    str(body.attribute_value),
-    str(body.barcode),
-    costPrice,
-    sellPrice,
-    stock,
-  );
-
-  // If initial stock is added, update product stock ledger
-  if (stock > 0) {
-    run('UPDATE products SET stock = stock + ?, updated_at = ? WHERE id = ?', stock, nowSql(), id);
-    run(
-      `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
-       VALUES (?, 'in', ?, 'Variant stock added', ?, ?, 'operator')`,
+  const result = tx(() => {
+    const inserted = run(
+      `INSERT INTO product_variants (product_id, sku, name, attribute_name, attribute_value, barcode, cost_price, sell_price, stock)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       id,
-      stock,
       sku,
+      str(body.name),
+      str(body.attribute_name, 'Size'),
+      str(body.attribute_value),
+      str(body.barcode),
       costPrice,
+      sellPrice,
+      stock,
     );
-  }
+
+    if (stock > 0) {
+      applyStockDelta(id, warehouseId, stock);
+      run(
+        `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
+         VALUES (?, 'in', ?, 'Variant stock added', ?, ?, 'operator')`,
+        id,
+        stock,
+        sku,
+        costPrice,
+      );
+    }
+    return inserted;
+  });
 
   logActivity({
     action: 'created',
@@ -348,7 +357,23 @@ productsRouter.delete('/:id/variants/:variantId', (req, res) => {
   const variant = get('SELECT * FROM product_variants WHERE id = ? AND product_id = ?', variantId, id);
   if (!variant) notFound('Variant not found');
 
-  run('DELETE FROM product_variants WHERE id = ?', variantId);
+  const warehouseId = resolveWarehouseId(req.body?.warehouse_id);
+  tx(() => {
+    const stockToRemove = Math.min(Math.max(0, Number(variant.stock) || 0), warehouseStock(id, warehouseId));
+    if (stockToRemove > 0) {
+      applyStockDelta(id, warehouseId, -stockToRemove);
+      run(
+        `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor)
+         VALUES (?, 'out', ?, 'Variant removed', ?, ?, 'operator')`,
+        id,
+        -stockToRemove,
+        variant.sku,
+        round2(num(variant.cost_price, 0)),
+      );
+    }
+    run('DELETE FROM product_variants WHERE id = ?', variantId);
+  });
+
   res.json({ ok: true });
 });
 

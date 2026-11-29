@@ -2,18 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  Sliders,
-  Plus,
-  Play,
-  TrendingUp,
-  AlertTriangle,
-  RotateCcw,
-  BarChart2,
-  Trash2,
-} from 'lucide-react';
-import type { BusinessScenario } from '../types';
+import { Modal, EmptyState } from '../components/ui';
+import { Plus, Trash2 } from 'lucide-react';
+
 import { money, int } from '../lib/format';
 
 export default function SimulationStudio() {

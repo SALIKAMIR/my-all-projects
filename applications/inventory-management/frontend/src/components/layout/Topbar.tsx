@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
-import { Bell, Menu, Search, ShoppingCart } from 'lucide-react';
+import { Bell, KeyRound, LogOut, Menu, Search, ShoppingCart } from 'lucide-react';
 import type { NavItem } from './navigation';
+import type { UserAccount } from '../../types';
 
 function clockLabel(now: Date) {
   return `${now.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })} · ${now.toLocaleTimeString(
@@ -13,12 +14,18 @@ export default function Topbar({
   active,
   now,
   unread,
+  user,
+  onLogout,
+  onOpenSecurity,
   onOpenMenu,
   menuOpen = false,
 }: {
   active?: NavItem;
   now: Date;
   unread: number;
+  user: UserAccount | null;
+  onLogout: () => void;
+  onOpenSecurity: () => void;
   onOpenMenu: () => void;
   menuOpen?: boolean;
 }) {
@@ -72,6 +79,36 @@ export default function Topbar({
           <span className="dot" aria-hidden="true" />
           <span>Live</span>
         </span>
+
+        {user ? (
+          <div className="topbar-user">
+            <span className="topbar-user__avatar" aria-hidden="true">
+              {user.full_name.slice(0, 1).toUpperCase()}
+            </span>
+            <span className="topbar-user__meta">
+              <strong>{user.full_name}</strong>
+              <small>{user.role}</small>
+            </span>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onOpenSecurity}
+              title="Account security"
+              aria-label={`Account security for ${user.full_name}`}
+            >
+              <KeyRound size={15} />
+            </button>
+            <button
+              type="button"
+              className="icon-btn"
+              onClick={onLogout}
+              title="Sign out"
+              aria-label={`Sign out ${user.full_name}`}
+            >
+              <LogOut size={15} />
+            </button>
+          </div>
+        ) : null}
       </div>
     </header>
   );

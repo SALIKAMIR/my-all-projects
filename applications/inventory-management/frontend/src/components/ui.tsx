@@ -110,7 +110,6 @@ export function Panel({
   children,
   flush = false,
   className = '',
-  tone,
   style,
 }: {
   title?: ReactNode;

@@ -1,13 +1,17 @@
 import { Router } from 'express';
 import { all, get, logActivity, run, tx } from '../db.js';
-import { bad, clamp, notFound, num, nowSql, round2, str } from '../utils.js';
+import { actorOf, bad, clamp, notFound, num, nowSql, round2, str } from '../utils.js';
+import { applyStockDelta, resolveWarehouseId, warehouseStock } from '../lib/stock.js';
+import { allocateSaleBatches, consumeBatchQuantity } from '../lib/batch-allocation.js';
 
 export const salesRouter = Router();
 
 const SALE_SELECT = `
-  SELECT s.*, (SELECT COUNT(*) FROM sale_items si WHERE si.sale_id = s.id) AS line_count,
+  SELECT s.*, w.name AS warehouse_name, w.code AS warehouse_code,
+    (SELECT COUNT(*) FROM sale_items si WHERE si.sale_id = s.id) AS line_count,
     (SELECT COALESCE(SUM(si.quantity), 0) FROM sale_items si WHERE si.sale_id = s.id) AS units
   FROM sales s
+  LEFT JOIN warehouses w ON w.id = s.warehouse_id
 `;
 
 salesRouter.get('/', (req, res) => {
@@ -33,7 +37,17 @@ salesRouter.get('/:id', (req, res) => {
   const items = all(
     `SELECT si.*, p.name, p.sku, p.emoji FROM sale_items si JOIN products p ON p.id = si.product_id WHERE si.sale_id = ?`,
     sale.id,
-  );
+  ).map((item) => ({
+    ...item,
+    batch_allocations: all(
+      `SELECT sib.quantity, sib.unit_cost, b.id AS batch_id, b.batch_number, b.exp_date
+         FROM sale_item_batches sib
+         JOIN batches b ON b.id = sib.batch_id
+        WHERE sib.sale_item_id = ?
+        ORDER BY sib.id`,
+      item.id,
+    ),
+  }));
   res.json({ ...sale, items });
 });
 
@@ -41,17 +55,26 @@ salesRouter.post('/', (req, res) => {
   const body = req.body ?? {};
   const lines = Array.isArray(body.items) ? body.items : [];
   if (!lines.length) bad('Add at least one product to the order');
+  const warehouseId = resolveWarehouseId(body.warehouse_id);
+  const actor = actorOf(req);
 
   const created = tx(() => {
     const prepared = [];
+    const requested = new Map();
     for (const line of lines) {
       const product = get('SELECT * FROM products WHERE id = ?', num(line.product_id));
       if (!product) bad('A product in this order no longer exists');
       const qty = Math.max(1, Math.trunc(num(line.quantity, 1)));
-      if (qty > product.stock) bad(`Only ${product.stock} units of ${product.name} available`);
       const unitPrice = round2(num(line.unit_price, product.sell_price));
       const gstRate = num(product.gst_rate, 5);
+      requested.set(product.id, (requested.get(product.id) || 0) + qty);
       prepared.push({ product, qty, unitPrice, gstRate });
+    }
+
+    for (const [productId, qty] of requested) {
+      const available = warehouseStock(productId, warehouseId);
+      const product = prepared.find((line) => line.product.id === productId).product;
+      if (qty > available) bad(`Only ${available} units of ${product.name} available in the selected warehouse`);
     }
 
     const subtotal = round2(prepared.reduce((s, l) => s + l.unitPrice * l.qty, 0));
@@ -75,13 +98,6 @@ salesRouter.post('/', (req, res) => {
     // TCS: 0.1% on B2B sales with GSTIN (section 52), configurable
     const customerType = str(body.customer_type, 'individual');
     const tcsRate = customerType === 'business' && str(body.customer_gstin).length >= 15 ? num(body.tcs_rate, 0.1) : 0;
-    const tcsTotal = round2(num(body.tcs_amount, 0)); // allow override
-    if (tcsTotal === 0 && tcsRate > 0) {
-      // auto-compute TCS on taxable + GST + cess
-      const tcsBase = round2(taxableForGst + gstTotal + cess);
-      // Use the manually provided tcs_amount if set, otherwise auto
-    }
-    // Recompute TCS properly: auto from rate if not manually overridden
     const tcsAmountManual = round2(num(body.tcs_amount, 0));
     const tcsFinal = tcsAmountManual > 0 ? tcsAmountManual : round2((taxableForGst + gstTotal + cess) * tcsRate / 100);
 
@@ -91,16 +107,16 @@ salesRouter.post('/', (req, res) => {
     const tdsFinal = tdsManual > 0 ? tdsManual : round2((taxableForGst + gstTotal + cess) * tdsRate / 100);
 
     const total = round2(taxableForGst + gstTotal + cess + tcsFinal + tdsFinal);
-    const costTotal = round2(prepared.reduce((s, l) => s + l.product.cost_price * l.qty, 0));
 
     const nextId = (get('SELECT COALESCE(MAX(id), 0) AS m FROM sales').m ?? 0) + 1001;
     const orderNumber = `ORD-${nextId}`;
 
     const sale = run(
-      `INSERT INTO sales (order_number, customer_id, customer_name, customer_gstin, shipping_state, customer_type, payment_method, subtotal, discount, gst_total, cess, tcs_total, tds_total, total, cost_total, created_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO sales (order_number, customer_id, warehouse_id, customer_name, customer_gstin, shipping_state, customer_type, payment_method, subtotal, discount, gst_total, cess, tcs_total, tds_total, total, cost_total, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       orderNumber,
       null,
+      warehouseId,
       str(body.customer_name) || 'Walk-in',
       str(body.customer_gstin || ''),
       str(body.shipping_state || ''),
@@ -113,9 +129,10 @@ salesRouter.post('/', (req, res) => {
       tcsFinal,
       tdsFinal,
       total,
-      costTotal,
+      0,
       nowSql(),
     );
+    let costTotal = 0;
 
     // record TCS/TDS in ledger
     if (tcsFinal > 0) {
@@ -149,7 +166,8 @@ salesRouter.post('/', (req, res) => {
       const lineShare = subtotal > 0 ? lineValue / subtotal : 0;
       const itemTcs = round2(tcsFinal * lineShare);
       const itemTds = round2(tdsFinal * lineShare);
-      run(
+      const allocations = allocateSaleBatches(line.product.id, warehouseId, line.qty);
+      const saleItem = run(
         'INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, unit_cost, hsn_code, taxable_value, gst_amount, gst_rate, tcs_amount, tds_amount) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
         sale.lastId,
         line.product.id,
@@ -163,18 +181,32 @@ salesRouter.post('/', (req, res) => {
         itemTcs,
         itemTds,
       );
-      run('UPDATE products SET stock = stock - ?, updated_at = ? WHERE id = ?', line.qty, nowSql(), line.product.id);
+      for (const allocation of allocations) {
+        run(
+          'INSERT INTO sale_item_batches (sale_item_id, batch_id, quantity, unit_cost) VALUES (?, ?, ?, ?)',
+          saleItem.lastId,
+          allocation.batch_id,
+          allocation.quantity,
+          allocation.unit_cost,
+        );
+        consumeBatchQuantity(allocation.batch_id, allocation.quantity);
+        costTotal += allocation.unit_cost * allocation.quantity;
+      }
+      applyStockDelta(line.product.id, warehouseId, -line.qty);
       run(
         `INSERT INTO movements (product_id, type, quantity, reason, reference, unit_cost, actor, created_at)
-         VALUES (?, 'out', ?, 'Sale', ?, ?, 'pos', ?)`,
+         VALUES (?, 'out', ?, 'Sale', ?, ?, ?, ?)`,
         line.product.id,
         -line.qty,
         orderNumber,
         line.product.cost_price,
+        actor,
         nowSql(),
       );
     }
 
+    costTotal = round2(costTotal);
+    run('UPDATE sales SET cost_total = ? WHERE id = ?', costTotal, sale.lastId);
     return { saleId: sale.lastId, total, orderNumber };
   });
 
@@ -184,6 +216,7 @@ salesRouter.post('/', (req, res) => {
     entityId: created.saleId,
     details: `Order ${created.orderNumber} closed at ₹${created.total.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`,
     tone: 'cyan',
+    actor,
   });
 
   res.status(201).json(get(`${SALE_SELECT} WHERE s.id = ?`, created.saleId));

@@ -1,14 +1,5 @@
-import { useState } from 'react';
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Download,
-  Filter,
-  Plus,
-  RefreshCw,
-  Search,
-} from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { ArrowDownLeft, ArrowLeftRight, ArrowUpRight, Download, Plus, Search } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { dateTime, downloadCsv, int } from '../lib/format';
@@ -21,6 +12,7 @@ export default function Movements() {
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [form, setForm] = useState({
     product_id: '',
+    warehouse_id: '',
     type: 'in' as 'in' | 'out',
     quantity: '10',
     reason: '',
@@ -28,11 +20,17 @@ export default function Movements() {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data, loading, error, refresh } = useApi(
+  const { data, refresh } = useApi(
     () => api.movements({ ...filters, limit: 100 }),
     [filters.q, filters.type, filters.product_id]
   );
   const { data: productList } = useApi(() => api.products({ limit: 250 }));
+  const { data: warehouses } = useApi(() => api.warehouses({ limit: 50 }));
+
+  useEffect(() => {
+    if (!recordModalOpen || form.warehouse_id || !warehouses?.items?.length) return;
+    setForm((prev) => ({ ...prev, warehouse_id: String(warehouses.items[0].id) }));
+  }, [recordModalOpen, warehouses, form.warehouse_id]);
 
   const items = data?.items || [];
   const summary = data?.summary;
@@ -55,6 +53,7 @@ export default function Movements() {
       const adjustmentQty = form.type === 'out' ? -qtyNumber : qtyNumber;
       await api.adjustMovement({
         product_id: Number(form.product_id),
+        warehouse_id: form.warehouse_id ? Number(form.warehouse_id) : undefined,
         quantity: adjustmentQty,
         reason: form.reason.trim() || 'Manual stock adjustment ledger entry',
         reference: form.reference.trim(),
@@ -63,7 +62,7 @@ export default function Movements() {
 
       toast.show('Stock movement ledger entry posted.', 'emerald');
       setRecordModalOpen(false);
-      setForm({ product_id: '', type: 'in', quantity: '10', reason: '', reference: '' });
+      setForm({ product_id: '', warehouse_id: '', type: 'in', quantity: '10', reason: '', reference: '' });
       refresh();
     } catch (err: any) {
       toast.show(err.message || 'Movement recording failed', 'rose');
@@ -259,6 +258,20 @@ export default function Movements() {
                 <option key={p.id} value={p.id}>
                   {p.name} ({p.sku}) — In Stock: {p.stock} {p.unit}
                 </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="field span-2">
+            <label className="label">Warehouse *</label>
+            <select
+              className="select"
+              required
+              value={form.warehouse_id}
+              onChange={(e) => setForm((prev) => ({ ...prev, warehouse_id: e.target.value }))}
+            >
+              {(warehouses?.items ?? []).map((warehouse) => (
+                <option key={warehouse.id} value={warehouse.id}>{warehouse.name} ({warehouse.code})</option>
               ))}
             </select>
           </div>

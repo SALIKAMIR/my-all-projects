@@ -2,19 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  Network,
-  Plus,
-  RefreshCw,
-  CheckCircle2,
-  AlertCircle,
-  Clock,
-  ArrowRightLeft,
-  Trash2,
-  ExternalLink,
-} from 'lucide-react';
-import type { IntegrationConnector } from '../types';
+import { Panel, Modal, EmptyState } from '../components/ui';
+import { Plus, RefreshCw, Trash2 } from 'lucide-react';
+
 import { dateTime } from '../lib/format';
 
 export default function IntegrationHub() {

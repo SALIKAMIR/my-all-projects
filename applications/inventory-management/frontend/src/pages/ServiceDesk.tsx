@@ -2,17 +2,8 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  LifeBuoy,
-  Plus,
-  Clock,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
-  User,
-  Filter,
-} from 'lucide-react';
+import { Panel, Modal, EmptyState } from '../components/ui';
+import { Plus, Filter } from 'lucide-react';
 import type { ServiceTicket } from '../types';
 import { dateTime } from '../lib/format';
 

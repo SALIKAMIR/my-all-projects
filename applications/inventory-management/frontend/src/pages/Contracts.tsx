@@ -2,17 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  FileCheck,
-  Plus,
-  Calendar,
-  AlertTriangle,
-  Building,
-  CheckCircle,
-  FileSignature,
-} from 'lucide-react';
-import type { EnterpriseContract } from '../types';
+import { Panel, Modal, EmptyState } from '../components/ui';
+import { Plus } from 'lucide-react';
+
 import { money, date } from '../lib/format';
 
 export default function Contracts() {

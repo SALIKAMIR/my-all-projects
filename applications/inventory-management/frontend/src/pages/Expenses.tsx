@@ -1,11 +1,11 @@
 import { useState, type FormEvent } from 'react';
-import { Plus, Trash2, Receipt, Search, Filter } from 'lucide-react';
+import { Plus, Trash2, Search } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
-import { money, monthLabel } from '../lib/format';
+import { money } from '../lib/format';
 import { Badge, Empty, ErrorNote, Modal, Panel, SkeletonRows, Stat } from '../components/ui';
 import { useToast } from '../components/Toast';
-import type { Expense } from '../types';
+
 
 const CATEGORIES = [
   'Rent & Lease',

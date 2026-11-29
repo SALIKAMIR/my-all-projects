@@ -2,16 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  Calendar as CalendarIcon,
-  Plus,
-  Clock,
-  MapPin,
-  Trash2,
-  Tag,
-} from 'lucide-react';
-import type { BusinessEvent } from '../types';
+import { Panel, Modal, EmptyState } from '../components/ui';
+import { Plus, MapPin, Trash2 } from 'lucide-react';
+
 import { date } from '../lib/format';
 
 export default function BusinessCalendar() {

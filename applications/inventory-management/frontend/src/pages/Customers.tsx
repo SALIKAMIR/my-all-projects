@@ -1,22 +1,10 @@
 import { useState } from 'react';
-import {
-  CreditCard,
-  Download,
-  FileText,
-  Mail,
-  Pencil,
-  Phone,
-  Plus,
-  RefreshCw,
-  Search,
-  Trash2,
-  Users,
-} from 'lucide-react';
+import { CreditCard, FileText, Pencil, Plus, Search, Users } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
-import { money, int, dateTime, downloadCsv } from '../lib/format';
-import { Panel, Modal, Stat, EmptyState } from '../components/ui';
+import { money, dateTime } from '../lib/format';
+import { Panel, Modal, EmptyState } from '../components/ui';
 import type { Customer, CustomerStatementResponse } from '../types';
 
 export default function Customers() {
@@ -44,7 +32,7 @@ export default function Customers() {
   const [paymentMethod, setPaymentMethod] = useState('bank');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const { data, loading, refresh } = useApi(() => api.customers(query), [query.q, query.type, query.page]);
+  const { data, refresh } = useApi(() => api.customers(query), [query.q, query.type, query.page]);
   const customers = data?.items || [];
   const total = data?.total || 0;
 

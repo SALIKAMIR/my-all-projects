@@ -2,19 +2,9 @@ import { useState } from 'react';
 import { useApi } from '../lib/useApi';
 import { api } from '../api';
 import { useToast } from '../components/Toast';
-import { Panel, Modal, EmptyState, Badge } from '../components/ui';
-import {
-  FolderKanban,
-  Plus,
-  Calendar,
-  CheckCircle2,
-  Clock,
-  TrendingUp,
-  AlertTriangle,
-  Layers,
-  Flag,
-} from 'lucide-react';
-import type { EnterpriseProject } from '../types';
+import { Modal, EmptyState } from '../components/ui';
+import { Plus, Flag } from 'lucide-react';
+
 import { money, date } from '../lib/format';
 
 export default function Projects() {

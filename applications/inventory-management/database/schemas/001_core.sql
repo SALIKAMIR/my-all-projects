@@ -474,6 +474,7 @@ CREATE TABLE IF NOT EXISTS sales (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   order_number TEXT NOT NULL UNIQUE,
   customer_id INTEGER REFERENCES customers(id) ON DELETE SET NULL,
+  warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
   customer_name TEXT NOT NULL DEFAULT 'Walk-in',
   customer_gstin TEXT DEFAULT '',
   shipping_state TEXT DEFAULT '',
@@ -516,10 +517,23 @@ CREATE TABLE IF NOT EXISTS sale_items (
   tds_amount REAL NOT NULL DEFAULT 0
 );
 
+CREATE TABLE IF NOT EXISTS sale_item_batches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  sale_item_id INTEGER NOT NULL REFERENCES sale_items(id) ON DELETE CASCADE,
+  batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL,
+  unit_cost REAL NOT NULL DEFAULT 0,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_sale_item_batches_item ON sale_item_batches(sale_item_id);
+CREATE INDEX IF NOT EXISTS idx_sale_item_batches_batch ON sale_item_batches(batch_id);
+
 CREATE TABLE IF NOT EXISTS purchases (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   po_number TEXT NOT NULL UNIQUE,
   supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
+  warehouse_id INTEGER REFERENCES warehouses(id) ON DELETE SET NULL,
   supplier_gstin TEXT DEFAULT '',
   status TEXT NOT NULL DEFAULT 'pending',
   expected_date TEXT,
@@ -595,7 +609,8 @@ CREATE TABLE IF NOT EXISTS batches (
   supplier_id INTEGER REFERENCES suppliers(id) ON DELETE SET NULL,
   po_number TEXT,
   status TEXT NOT NULL DEFAULT 'active',
-  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  created_at TEXT NOT NULL DEFAULT (datetime('now')),
+  updated_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE IF NOT EXISTS stock_transfers (
@@ -699,6 +714,17 @@ CREATE TABLE IF NOT EXISTS return_items (
   notes TEXT DEFAULT '',
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+
+CREATE TABLE IF NOT EXISTS return_item_batches (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  return_item_id INTEGER NOT NULL REFERENCES return_items(id) ON DELETE CASCADE,
+  batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE RESTRICT,
+  quantity INTEGER NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_return_item_batches_item ON return_item_batches(return_item_id);
+CREATE INDEX IF NOT EXISTS idx_return_item_batches_batch ON return_item_batches(batch_id);
 
 CREATE TABLE IF NOT EXISTS debit_notes (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

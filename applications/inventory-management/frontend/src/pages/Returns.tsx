@@ -1,15 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import {
-  ArrowLeftRight, Check, Clock, Copy, History, Plus, RefreshCw, RotateCcw,
-  Search, Trash2, X, FileText, CreditCard, AlertCircle, Eye,
-} from 'lucide-react';
+import { Check, History, Plus, RefreshCw, RotateCcw, Search, X, FileText, CreditCard, Eye } from 'lucide-react';
 import { api } from '../api';
 import { useApi } from '../lib/useApi';
 import { useToast } from '../components/Toast';
 import { Badge, Empty, ErrorNote, Field, Modal, Panel, SkeletonRows } from '../components/ui';
 import PageHeader from '../components/layout/PageHeader';
 import { dateOnly, int, money, relTime } from '../lib/format';
-import type { Return, ReturnItem, DebitNote, SaleItem } from '../types';
+import type { Return, DebitNote } from '../types';
 
 type Line = {
   product_id: string;
@@ -37,11 +34,8 @@ export default function Returns() {
     notes: string;
   } | null>(null);
   const [returnSaving, setReturnSaving] = useState(false);
-
-  const [returnTarget, setReturnTarget] = useState<Return | null>(null);
-  const [returnLoading, setReturnLoading] = useState(false);
-  const [returnActionsLoading, setReturnActionsLoading] = useState(false);
-  const [returnItemMap, setReturnItemMap] = useState<Record<number, { quantity: number; restocked: boolean }>>({});
+  const [, setReturnLoading] = useState(false);
+  const [, setReturnActionsLoading] = useState(false);
 
   const [debitNoteTarget, setDebitNoteTarget] = useState<DebitNote | null>(null);
   const [debitActionLoading, setDebitActionLoading] = useState(false);
@@ -357,7 +351,7 @@ export default function Returns() {
                 <Search size={15} />
                 <input className="input" placeholder="Search note number…" />
               </div>
-              <select className="select" style={{ width: 130 }} value="" onChange={(e) => {}}>
+              <select className="select" style={{ width: 130 }} value="" onChange={() => {}}>
                 <option value="">All statuses</option>
               </select>
               <button className="btn sm ghost" onClick={() => setView('returns')}><History size={14} /> Back</button>

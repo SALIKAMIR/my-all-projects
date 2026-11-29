@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react';
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import { NAVIGATION_GROUPS } from './navigation';
+import { NAV_MODULES, findNavModule } from './navigation';
 
 /**
  * Floating glass navigation rail.
- * Collapsed it is a 72px icon rail; expanded it floats over the workspace
- * without shifting it. Pin with the chevron, or hover to peek.
+ * Eight primary modules only; their sub-pages live in the module switcher
+ * directly above the workspace so the rail stays calm.
  */
 export default function FloatingSidebar() {
   const [pinned, setPinned] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [tip, setTip] = useState<{ label: string; top: number } | null>(null);
   const asideRef = useRef<HTMLElement | null>(null);
+  const { pathname } = useLocation();
+  const activeModule = findNavModule(pathname);
   const expanded = pinned || hovered;
 
   const clearTip = () => setTip(null);
@@ -35,7 +37,7 @@ export default function FloatingSidebar() {
           </div>
           <div className="rail-wordmark">
             <span className="brand-name">ESSENZIAT</span>
-            <span className="brand-tag">AURORA GLASS</span>
+            <span className="brand-tag">RETAIL INTELLIGENCE</span>
           </div>
           <button
             type="button"
@@ -51,41 +53,40 @@ export default function FloatingSidebar() {
           </button>
         </div>
 
+        <div className="rail-context" aria-hidden="true">
+          Workspace
+        </div>
+
         <nav className="rail-nav" aria-label="Modules">
-          {NAVIGATION_GROUPS.map((group) => (
-            <div key={group.title}>
-              <div className="rail-section" aria-hidden="true">
-                {group.title}
-              </div>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    className={({ isActive }) => `rail-link ${isActive ? 'active' : ''}`}
-                    aria-label={item.label}
-                    onMouseEnter={(event) => {
-                      if (expanded) return;
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      setTip({ label: item.label, top: rect.top + rect.height / 2 });
-                    }}
-                    onMouseLeave={clearTip}
-                    onFocus={(event) => {
-                      if (expanded) return;
-                      const rect = event.currentTarget.getBoundingClientRect();
-                      setTip({ label: item.label, top: rect.top + rect.height / 2 });
-                    }}
-                    onBlur={clearTip}
-                  >
-                    <Icon aria-hidden="true" />
-                    <span className="rail-label">{item.label}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
-          ))}
+          {NAV_MODULES.map((module) => {
+            const Icon = module.icon;
+            const isActive = activeModule?.id === module.id;
+            return (
+              <NavLink
+                key={module.id}
+                to={module.to}
+                end={module.to === '/'}
+                className={`rail-link ${isActive ? 'active' : ''}`}
+                aria-label={module.label}
+                aria-current={isActive ? 'page' : undefined}
+                onMouseEnter={(event) => {
+                  if (expanded) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setTip({ label: module.label, top: rect.top + rect.height / 2 });
+                }}
+                onMouseLeave={clearTip}
+                onFocus={(event) => {
+                  if (expanded) return;
+                  const rect = event.currentTarget.getBoundingClientRect();
+                  setTip({ label: module.label, top: rect.top + rect.height / 2 });
+                }}
+                onBlur={clearTip}
+              >
+                <Icon aria-hidden="true" />
+                <span className="rail-label">{module.label}</span>
+              </NavLink>
+            );
+          })}
         </nav>
 
         <div className="rail-foot">

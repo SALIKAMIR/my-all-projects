@@ -61,9 +61,11 @@ const LIMITATIONS = {
     'Prisma schema and seed moved to `database/prisma`; all Prisma tooling paths were updated and `prisma generate` was verified.',
   ],
   'inventory-management': [
-    'The frontend has no login screen; the API rejects unauthenticated requests, so a session must be created out-of-band or `ALLOW_LOCAL_DEV_SESSION` enabled on loopback for development.',
-    '`frontend/src/types.ts` (~1.2k lines), `Dashboard.tsx` (~1.2k) and `glass.css` (~2k) remain unsplit.',
-    'The API test suite starts the server against the local SQLite file; it was not executed in this phase.',
+    'Sessions are bearer tokens kept in browser localStorage; a strict CSP and XSS review are required before exposing the app to untrusted content.',
+    'Local development can still bypass the login screen on loopback when the API runs outside production and `ALLOW_LOCAL_DEV_SESSION` is not `0`; keep it `0` in shared environments.',
+    '`types.ts`, `glass.css`, `EcosystemHub.tsx` and `Dashboard.tsx` are split into focused modules; Dashboard tabs live under `frontend/src/pages/dashboard/`.',
+    'No automated browser test covers the login form; the API auth suite covers admin-only routes, role validation, inventory entitlement, deactivation, session revocation, expired-session cleanup, password changes and login throttling against a throwaway SQLite database.',
+    'Sales use FEFO batch allocation and reject expired batch stock. Unbatched warehouse stock is represented by an AUTO-* batch when first consumed; legacy returns fall back to that batch when no original allocation exists. Existing databases receive the additive batch tables/indexes through an idempotent startup migration.',
   ],
   'revenue-crm': [
     'Requires Freebuff OIDC to be configured; without it every API request is rejected (fails closed by design).',
@@ -250,6 +252,9 @@ function authStatus(app) {
   if (app.auth.mode === 'none-storefront') return 'none (static storefront)'
   if (app.integrationStatus === 'local-only' && ['gym-management', 'restaurant-management'].includes(app.id)) {
     return `${app.auth.mode} — production verifier incomplete (see docs/security/SECURITY_AUDIT.md)`
+  }
+  if (app.id === 'inventory-management') {
+    return `${app.auth.mode} — browser login, session restore, logout, role-based admin controls and operator entitlement implemented; API contract verified against a throwaway database`
   }
   return `${app.auth.mode} — implemented, verified statically only`
 }
